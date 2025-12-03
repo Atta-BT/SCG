@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { vendorList } from '../../data/vendorData';
 import { standardReasons } from '../../data/reasonWork';
 import ReviewSummaryLayout from '../layouts/ReviewSummaryLayout';
@@ -12,16 +13,18 @@ import EditableSelect from '../inputs/EditableSelect';
 const SpecialForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => {
 
     // --- State ---
+    const navigate = useNavigate();
     const [selectedVendorId, setSelectedVendorId] = useState('');
     const [reason, setReason] = useState('');
     const [endDate, setEndDate] = useState(null);
     const [isNewVendor, setIsNewVendor] = useState(false);
     const [newVendorName, setNewVendorName] = useState('');
+    const [isSending, setIsSending] = useState(false); //  เพิ่มสถานะการส่ง
 
     // --- Logic: Fixed Vendor ---
     const fixedVendorId = data.fixedVendorId;
     const isVendorFixed = !!fixedVendorId;
-    
+
     useEffect(() => {
         if (isVendorFixed) {
             setSelectedVendorId(fixedVendorId.toString());
@@ -48,9 +51,52 @@ const SpecialForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => 
         }
     };
 
-    const handleFinalConfirm = () => {
-        const fileNames = attachedFiles?.length > 0 ? attachedFiles.map(f => f.name).join(', ') : 'ไม่มีไฟล์แนบ';
-        alert(`ส่ง Email สำเร็จ!\n\nถึง: ${finalVendorName}\nเหตุผล: ${reason}\nไฟล์แนบ: ${fileNames}`);
+    const handleFinalConfirm = async () => {
+
+        // 1. ดึงข้อมูลผู้รับเหมา (สมมติว่าใน vendorList มี field email)
+        const vendor = vendorList.find(v => v.id.toString() === selectedVendorId);
+        const vendorEmail = vendor?.email || 'test@example.com'; // ใส่ email สมมติถ้าไม่มีจริง
+
+        setIsSending(true); // เริ่มหมุน Loading
+
+        try {
+            // 2. เตรียมข้อมูลใส่ FormData
+            const formData = new FormData();
+            formData.append('vendor_name', finalVendorName);
+            formData.append('vendor_email', vendorEmail);
+            formData.append('reason', reason);
+
+            // 3. วนลูปใส่ไฟล์แนบ
+            if (attachedFiles && attachedFiles.length > 0) {
+                attachedFiles.forEach((file) => {
+                    // ⚠️ สำคัญ: ต้องส่ง fileObject (ที่เป็น Binary) ไม่ใช่ Object ที่เราสร้างหลอกๆ
+                    if (file.fileObject) {
+                        formData.append('files[]', file.fileObject);
+                    }
+                });
+            }
+
+            // 4. ยิง API ไปหา PHP Backend
+            const response = await fetch('http://localhost/api/send_email.php', {
+                method: 'POST',
+                body: formData, // ไม่ต้อง set Content-Type header, browser จะทำเอง
+            });
+
+            const result = await response.json();
+
+            if (result.status === 'success') {
+                alert(`✅ ส่ง Email สำเร็จ!\nถึง: ${finalVendorName}`);
+                localStorage.setItem(`job_status_${data.id}`, 'รออนุมัติ');
+
+                navigate('/');
+            }
+
+        } catch (error) {
+            console.error('Error sending email:', error);
+            alert(`❌ เกิดข้อผิดพลาด: ${error.message}`);
+        } finally {
+            setIsSending(false); // หยุดหมุน
+        }
     };
 
     // --- View: Review Mode ---
@@ -87,7 +133,7 @@ const SpecialForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => 
     // --- View: Form Mode ---
     return (
         <div className="space-y-6">
-            
+
             {/* 1. Date Section */}
             <DateSettingSection endDate={endDate} setEndDate={setEndDate} />
 
@@ -104,7 +150,7 @@ const SpecialForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => 
             </div>
 
             {/* 2. Vendor Selection Card */}
-            <FormCard 
+            <FormCard
                 className="border-red-100"
                 title="การเลือกผู้รับเหมา"
                 icon={<svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-red-800" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>}
@@ -139,7 +185,7 @@ const SpecialForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => 
                     </div>
 
                     {/* 3. Reason Input (Reusable Component) */}
-                    <EditableSelect 
+                    <EditableSelect
                         label="เหตุผลในการเลือกผู้รับเหมาด้วยวิธีพิเศษ"
                         required={true}
                         value={reason}
@@ -151,7 +197,7 @@ const SpecialForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => 
             </FormCard>
 
             {/* 4. Action Button */}
-            <ActionSubmitButton 
+            <ActionSubmitButton
                 onClick={handleReview}
                 disabled={!isFormValid}
                 color="red"

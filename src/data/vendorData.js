@@ -2,10 +2,10 @@
 
 export const vendorList = [
     // --- เดิมที่มีอยู่ ---
-    { id: 101, name: 'บริษัท ก่อสร้าง จำกัด', rating: 4.8, jobsCompleted: 15, category: 'งานก่อสร้าง' },
-    { id: 102, name: 'หจก. งานช่างสยาม', rating: 4.5, jobsCompleted: 8, category: 'งานทั่วไป' },
+    { id: 101, name: 'บริษัท ก่อสร้าง จำกัด', rating: 4.8, jobsCompleted: 15, category: 'งานก่อสร้าง', email: 'attaponbaza@gmail.com' },
+    { id: 102, name: 'หจก. งานช่างสยาม', rating: 4.5, jobsCompleted: 8, category: 'งานทั่วไป', email: 'example@example.com'},
     { id: 103, name: 'บจก. เอ็นจิเนียริ่ง โซลูชั่น', rating: 5.0, jobsCompleted: 22, category: 'งานระบบ/วิศวกรรม' },
-    { id: 104, name: 'ที.ที. เซอร์วิส', rating: 4.2, jobsCompleted: 5, category: 'งานซ่อมบำรุง' },
+    { id: 104, name: 'ที.ที. เซอร์วิส', rating: 4.2, jobsCompleted: 5, category: 'งานซ่อมบำรุง', email: 'attaponbaza@gmail.com' },
     { id: 105, name: 'สมาคมช่างไฟอาชีพ', rating: 4.6, jobsCompleted: 12, category: 'งานไฟฟ้า' },
     { id: 106, name: 'North Tech Supply', rating: 3.9, jobsCompleted: 3, category: 'งานระบบ/วิศวกรรม' },
     { id: 107, name: 'บจก. สยาม คอนสตรัคชั่น กรุ๊ป', rating: 4.7, jobsCompleted: 35, category: 'งานก่อสร้าง' },
@@ -27,7 +27,7 @@ export const vendorList = [
 
     // 2. เพิ่มหมวด "งานทั่วไป" (ขาด 3)
     { id: 119, name: 'ร้านสมชาย บริการ', rating: 4.1, jobsCompleted: 15, category: 'งานทั่วไป' },
-    { id: 120, name: 'พี.เอส. เซอร์วิส', rating: 3.9, jobsCompleted: 5, category: 'งานทั่วไป' },
+    { id: 120, name: 'พี.เอส. เซอร์วิส', rating: 3.9, jobsCompleted: 5, category: 'งานทั่วไป', email: 'example2@example.com' },
     { id: 121, name: 'ช่างแมว รับเหมา', rating: 4.4, jobsCompleted: 18, category: 'งานทั่วไป' },
 
     // 3. เพิ่มหมวด "งานระบบ/วิศวกรรม" (ขาด 2)
@@ -35,7 +35,7 @@ export const vendorList = [
     { id: 123, name: 'เอ็ม.อี. เอ็นจิเนียริ่ง', rating: 4.6, jobsCompleted: 12, category: 'งานระบบ/วิศวกรรม' },
 
     // 4. เพิ่มหมวด "งานซ่อมบำรุง" (ขาด 4)
-    { id: 124, name: 'หจก. ฟิกซ์ อิท ออล', rating: 4.3, jobsCompleted: 25, category: 'งานซ่อมบำรุง' },
+    { id: 124, name: 'หจก. ฟิกซ์ อิท ออล', rating: 4.3, jobsCompleted: 25, category: 'งานซ่อมบำรุง', email: '11wissarut@gmail.com' },
     { id: 125, name: 'เอส.พี. เมนเทนแนนซ์', rating: 4.0, jobsCompleted: 8, category: 'งานซ่อมบำรุง' },
     { id: 126, name: 'บจก. ดูแลอาคาร ครบวงจร', rating: 4.7, jobsCompleted: 30, category: 'งานซ่อมบำรุง' },
     { id: 127, name: 'ช่างซ่อมด่วน 24 ชม.', rating: 4.5, jobsCompleted: 50, category: 'งานซ่อมบำรุง' },

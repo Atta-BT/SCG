@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom'; 
 import { vendorList } from '../../data/vendorData';
 import ReviewSummaryLayout from '../layouts/ReviewSummaryLayout';
 
@@ -8,11 +9,13 @@ import ActionSubmitButton from '../common/ActionSubmitButton';
 import FormCard from '../common/FormCard';
 
 const NormalForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => {
+    const navigate = useNavigate();
     
     // --- State ---
     const [selectedVendors, setSelectedVendors] = useState([]);
     const [endDate, setEndDate] = useState(null);
     const [exclusionReasons, setExclusionReasons] = useState({});
+    const [isSending, setIsSending] = useState(false); 
 
     const currentJobCategory = data.category || 'งานทั่วไป'; 
 
@@ -68,11 +71,64 @@ const NormalForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => {
         }
     };
 
-    const handleFinalConfirm = () => {
+    // --- จุดแก้ไขสำคัญ: เพิ่มข้อมูล method และ reason ---
+    const handleFinalConfirm = async () => {
         const selectedDetails = vendorList.filter(v => selectedVendors.includes(v.id));
-        const names = selectedDetails.map(v => v.name).join(', ');
-        const fileNames = attachedFiles?.length > 0 ? attachedFiles.map(f => f.name).join(', ') : 'ไม่มีไฟล์แนบ';
-        alert(`ส่งจดหมายเชิญเรียบร้อย!\n\nวิชาชีพ: ${currentJobCategory}\nจำนวน: ${selectedVendors.length} ราย\nรายชื่อ: ${names}\nไฟล์แนบ: ${fileNames}`);
+        
+        setIsSending(true);
+
+        try {
+            const emailPromises = selectedDetails.map(async (vendor) => {
+                const formData = new FormData();
+                formData.append('project_id', data.id || '');
+                formData.append('category', currentJobCategory);
+                formData.append('status', 'รอ'); 
+                
+                // ✅ เพิ่ม: ระบุว่าเป็นวิธีปกติ
+                formData.append('method', 'normal');
+                // ✅ เพิ่ม: ใส่ข้อความแทนค่าว่าง เพื่อไม่ให้ในเมลขึ้นเป็น "-"
+                formData.append('reason', 'เชิญผู้ขายตามทะเบียน (วิธีปกติ)');
+
+                // ข้อมูลรายตัว
+                formData.append('vendor_name', vendor.name);
+                const emailToSend = vendor.email || 'test@example.com'; 
+                formData.append('vendor_email', emailToSend); 
+                
+                formData.append('selected_vendors', JSON.stringify(selectedDetails)); 
+                formData.append('exclusion_reasons', JSON.stringify(exclusionReasons));
+
+                if (attachedFiles && attachedFiles.length > 0) {
+                    attachedFiles.forEach((file) => {
+                        if (file.fileObject) {
+                            formData.append('files[]', file.fileObject);
+                        }
+                    });
+                }
+
+                const response = await fetch('http://localhost/api/send_email.php', {
+                    method: 'POST',
+                    body: formData,
+                });
+
+                const result = await response.json();
+                if (result.status !== 'success') {
+                    throw new Error(`ส่งหา ${vendor.name} ไม่สำเร็จ: ${result.message}`);
+                }
+                return result;
+            });
+
+            await Promise.all(emailPromises);
+
+            localStorage.setItem(`job_status_${data.id}`, 'รออนุมัติ');
+            alert(`✅ ส่งจดหมายเชิญเรียบร้อย!\n\nวิชาชีพ: ${currentJobCategory}\nจำนวน: ${selectedVendors.length} ราย`);
+            navigate('/');
+
+        } catch (error) {
+            console.error('Error sending email:', error);
+            alert(`❌ เกิดข้อผิดพลาด: ${error.message}`);
+        } finally {
+            setIsSending(false);
+        }
     };
 
     // --- View: Review Mode ---
@@ -87,7 +143,8 @@ const NormalForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => {
                 files={attachedFiles}
                 onBack={() => setIsReviewMode(false)}
                 onConfirm={handleFinalConfirm}
-                confirmText="ยืนยันการส่งจดหมาย"
+                confirmText={isSending ? "กำลังส่งข้อมูล..." : "ยืนยันการส่งจดหมาย"}
+                isSending={isSending}
                 themeColor="blue"
             >
                 <div className="space-y-4">
@@ -103,6 +160,7 @@ const NormalForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => {
                             {selectedDetails.map((vendor) => (
                                 <div key={vendor.id} className="flex items-center justify-between p-2 hover:bg-gray-50 rounded">
                                     <span className="text-slate-700 text-sm">{vendor.name}</span>
+                                    {!vendor.email && <span className="text-xs text-orange-500 bg-orange-100 px-1 rounded">No Email (ใช้ Default)</span>}
                                 </div>
                             ))}
                         </div>
@@ -134,11 +192,8 @@ const NormalForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => {
     // --- View: Form Mode ---
     return (
         <div className="space-y-6">
-            
-            {/* 1. Date Section */}
             <DateSettingSection endDate={endDate} setEndDate={setEndDate} />
 
-            {/* Header Info */}
             <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-3">
                     <h2 className="text-xl font-bold text-slate-800">วิธีประกวดราคา (Normal)</h2>
@@ -155,7 +210,6 @@ const NormalForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => {
                 </div>
             </div>
 
-            {/* 2. Vendor List Card */}
             <FormCard>
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3 border-b border-gray-100 pb-4">
                     <h3 className="font-bold text-slate-700 whitespace-nowrap flex items-center gap-2">
@@ -198,7 +252,7 @@ const NormalForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => {
                                         <div className="mt-2 ml-4 mr-1 animate-fade-in-down">
                                             <label className="text-xs font-bold text-red-500 mb-1 block">ระบุเหตุผลที่ไม่เชิญรายนี้: <span className="text-red-600">*</span></label>
                                             <input 
-                                                type="text"
+                                                type="text" 
                                                 value={exclusionReasons[vendor.id] || ''}
                                                 onChange={(e) => setExclusionReasons(prev => ({ ...prev, [vendor.id]: e.target.value }))}
                                                 placeholder="เช่น งานเต็มมือ, ประวัติล่าช้า..."
