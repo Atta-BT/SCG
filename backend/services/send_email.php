@@ -117,11 +117,8 @@ try {
     //     http_response_code(500);
     //     echo json_encode(["status" => "error", "message" => "ส่งไม่สำเร็จ: {$mail->ErrorInfo}"]);
     // }
-    // 7. จัดการเนื้อหาอีเมล (Template)
-    $mail->isHTML(true);
-    $mail->Subject = $subject;
 
-    // 7.1 อ่านไฟล์ Template HTML
+    // 7.1 อ่านไฟล์ Template แบบ HTML
     //     $templatePath = __DIR__ . '/email_template.html';
 
     //     if (file_exists($templatePath)) {
@@ -146,7 +143,7 @@ try {
     //         $mail->Body = "<h3>เรียน $vendorName</h3><p>เหตุผล: $reason</p><p>(ไม่พบไฟล์ Template)</p>";
     //     }
 
-    // 7.2 จัดการเนื้อหาอีเมล (แบบไฟล์ PHP)
+    // 7.2 อ่านไฟล์ Template แบบ PHP
     $mail->isHTML(true);
     $mail->Subject = $subject;
 
