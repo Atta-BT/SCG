@@ -1,12 +1,14 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom'; 
 import { vendorList } from '../../data/vendorData';
-import ReviewSummaryLayout from '../layouts/ReviewSummaryLayout';
+import { appendFilesToFormData } from '../services/formHelpers';
 
-// Import Components ใหม่
+import ReviewSummaryLayout from '../layouts/ReviewSummaryLayout';
 import DateSettingSection from './DateSettingSection';
 import ActionSubmitButton from '../common/ActionSubmitButton';
 import FormCard from '../common/FormCard';
+
+import MultiVendorSelector from './MultiVendorSelector';
 
 const NormalForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => {
     const navigate = useNavigate();
@@ -25,12 +27,13 @@ const NormalForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => {
     }, [currentJobCategory]);
 
     useEffect(() => {
+        // Auto select all valid vendors initially
         const ids = filteredVendorList.map(v => v.id);
         setSelectedVendors(ids);
         setExclusionReasons({});
     }, [filteredVendorList]);
 
-    // --- Logic: Toggle & Handlers ---
+    // --- Handlers (Toggle Logic) ---
     const handleToggleVendor = (vendorId) => {
         if (selectedVendors.includes(vendorId)) {
             setSelectedVendors(prev => prev.filter(id => id !== vendorId));
@@ -65,16 +68,15 @@ const NormalForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => {
             alert('กรุณาระบุเหตุผลสำหรับผู้รับเหมาที่ถูกตัดออกให้ครบถ้วน');
             return;
         }
+        // ✅ Logic เปลี่ยนหน้า
         if (selectedVendors.length > 0 && endDate) {
             setIsReviewMode(true);
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
     };
 
-    // --- จุดแก้ไขสำคัญ: เพิ่มข้อมูล method และ reason ---
     const handleFinalConfirm = async () => {
         const selectedDetails = vendorList.filter(v => selectedVendors.includes(v.id));
-        
         setIsSending(true);
 
         try {
@@ -83,10 +85,7 @@ const NormalForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => {
                 formData.append('project_id', data.id || '');
                 formData.append('category', currentJobCategory);
                 formData.append('status', 'รอ'); 
-                
-                // ✅ เพิ่ม: ระบุว่าเป็นวิธีปกติ
                 formData.append('method', 'normal');
-                // ✅ เพิ่ม: ใส่ข้อความแทนค่าว่าง เพื่อไม่ให้ในเมลขึ้นเป็น "-"
                 formData.append('reason', 'เชิญผู้ขายตามทะเบียน (วิธีปกติ)');
 
                 // ข้อมูลรายตัว
@@ -94,18 +93,14 @@ const NormalForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => {
                 const emailToSend = vendor.email || 'test@example.com'; 
                 formData.append('vendor_email', emailToSend); 
                 
+                // ข้อมูลสรุป (เผื่อ Backend ใช้)
                 formData.append('selected_vendors', JSON.stringify(selectedDetails)); 
                 formData.append('exclusion_reasons', JSON.stringify(exclusionReasons));
 
-                if (attachedFiles && attachedFiles.length > 0) {
-                    attachedFiles.forEach((file) => {
-                        if (file.fileObject) {
-                            formData.append('files[]', file.fileObject);
-                        }
-                    });
-                }
+                // ✅ ใช้ Helper Function จัดการไฟล์แนบ (ทั้งไฟล์จริงและ URL)
+                appendFilesToFormData(formData, attachedFiles);
 
-                const response = await fetch('http://localhost/api/send_email.php', {
+                const response = await fetch('http://localhost/mro_sts/New%20folder/my-react-vite-tailwind-app/backend/services/send_email.php', {
                     method: 'POST',
                     body: formData,
                 });
@@ -125,7 +120,7 @@ const NormalForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => {
 
         } catch (error) {
             console.error('Error sending email:', error);
-            alert(`❌ เกิดข้อผิดพลาด: ${error.message}`);
+            alert(`❌ เกิดข้อผิดพลาดบางรายการ: ${error.message}`);
         } finally {
             setIsSending(false);
         }
@@ -148,6 +143,7 @@ const NormalForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => {
                 themeColor="blue"
             >
                 <div className="space-y-4">
+                    {/* ... (ส่วนแสดงผล Review ของ NormalForm เหมือนเดิม) ... */}
                     <div className="flex items-center gap-2 mb-2">
                         <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs font-bold">{currentJobCategory}</span>
                     </div>
@@ -211,63 +207,18 @@ const NormalForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => {
             </div>
 
             <FormCard>
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3 border-b border-gray-100 pb-4">
-                    <h3 className="font-bold text-slate-700 whitespace-nowrap flex items-center gap-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
-                        วิชาชีพ: <span className="text-blue-600 text-lg">{currentJobCategory}</span>
-                    </h3>
-                    <button onClick={handleSelectAllToggle} className="text-sm text-blue-600 hover:text-blue-800 underline">
-                        {selectedVendors.length === filteredVendorList.length ? 'ยกเลิกทั้งหมด' : 'เลือกทั้งหมด'}
-                    </button>
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
-                    {filteredVendorList.length === 0 ? (
-                        <div className="text-center py-8 text-gray-400">ไม่พบรายชื่อในหมวดหมู่นี้</div>
-                    ) : (
-                        filteredVendorList.map((vendor) => {
-                            const isSelected = selectedVendors.includes(vendor.id);
-                            return (
-                                <div key={vendor.id} className={`transition-all duration-300 ${isSelected ? '' : 'opacity-100'}`}>
-                                    <div
-                                        onClick={() => handleToggleVendor(vendor.id)}
-                                        className={`relative flex items-center justify-between p-4 rounded-lg border-2 cursor-pointer transition-all
-                                            ${isSelected ? 'border-blue-500 bg-blue-50' : 'border-red-300 bg-red-50'}`}
-                                    >
-                                        <div className="flex items-center gap-4 overflow-hidden">
-                                            <div className={`w-6 h-6 rounded border flex items-center justify-center transition-colors shrink-0 ${isSelected ? 'bg-blue-500 border-blue-500' : 'border-gray-400 bg-white'}`}>
-                                                {isSelected && <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-white" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>}
-                                            </div>
-                                            <div className={`font-bold text-lg ${isSelected ? 'text-blue-700' : 'text-slate-700'}`}>{vendor.name}</div>
-                                        </div>
-                                        <div className="text-right shrink-0">
-                                            {isSelected ? (
-                                                <span className="text-xs font-bold text-blue-600 bg-blue-100 px-2 py-1 rounded">เลือกแล้ว</span>
-                                            ) : (
-                                                <span className="text-xs font-bold text-red-500 bg-red-100 px-2 py-1 rounded">ไม่เลือก</span>
-                                            )}
-                                        </div>
-                                    </div>
-                                    {!isSelected && (
-                                        <div className="mt-2 ml-4 mr-1 animate-fade-in-down">
-                                            <label className="text-xs font-bold text-red-500 mb-1 block">ระบุเหตุผลที่ไม่เชิญรายนี้: <span className="text-red-600">*</span></label>
-                                            <input 
-                                                type="text" 
-                                                value={exclusionReasons[vendor.id] || ''}
-                                                onChange={(e) => setExclusionReasons(prev => ({ ...prev, [vendor.id]: e.target.value }))}
-                                                placeholder="เช่น งานเต็มมือ, ประวัติล่าช้า..."
-                                                className="w-full border-red-300 rounded-md text-sm p-2 focus:ring-red-500 focus:border-red-500 shadow-sm"
-                                            />
-                                        </div>
-                                    )}
-                                </div>
-                            );
-                        })
-                    )}
-                </div>
+                {/* ✅ เรียกใช้ Component ย่อย */}
+                <MultiVendorSelector 
+                    currentJobCategory={currentJobCategory}
+                    filteredVendorList={filteredVendorList}
+                    selectedVendors={selectedVendors}
+                    exclusionReasons={exclusionReasons}
+                    setExclusionReasons={setExclusionReasons}
+                    handleToggleVendor={handleToggleVendor}
+                    handleSelectAllToggle={handleSelectAllToggle}
+                />
             </FormCard>
 
-            {/* 3. Action Button */}
             <ActionSubmitButton 
                 onClick={handleReview}
                 disabled={selectedVendors.length === 0 || !endDate}

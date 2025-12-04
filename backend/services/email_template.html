@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Invitation to E-Bidding</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            min-width: 100%;
+            font-family: 'Sarabun', Arial, sans-serif;
+            line-height: 1.6;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            background-color: #ffffff;
+            overflow: hidden;
+        }
+
+        .header {
+            background-color: #be4545;
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .content {
+            padding: 30px 20px;
+            color: #333333;
+        }
+
+        .info-box {
+            background-color: #f8f9fa;
+            border-left: 4px solid #1a56db;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+
+        .footer {
+            background-color: #f1f1f1;
+            padding: 20px;
+            text-align: center;
+            font-size: 12px;
+            color: #888888;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background-color: #1a56db;
+            color: #ffffff;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+
+        h2 {
+            margin-top: 0;
+        }
+
+        h1 {
+            color: #ffffff;
+        }
+
+        p {
+            margin: 10px 0;
+        }
+    </style>
+</head>
+
+<body style="background-color: #f4f6f8; padding: 20px;">
+    <div class="container">
+        <div class="header">
+            <h1 style="font-size: 24px;">จดหมายเชิญเข้าร่วมการเสนอราคา</h1>
+            <p style="margin:5px 0 0 0; opacity: 0.9;">E-Bidding Invitation</p>
+        </div>
+
+        <div class="content">
+            <p>เรียน <strong>{{vendor_name}}</strong>,</p>
+            <p>บริษัทมีความประสงค์ขอเชิญท่านเข้าร่วมเสนอราคาในโครงการของบริษัท
+                โดยทางเราได้พิจารณาคุณสมบัติของท่านและเห็นสมควรเชิญเข้าร่วมการประกวดราคาในครั้งนี้</p>
+            <div class="info-box">
+                <p style="margin: 0; font-size: 14px; color: #666;">รายละเอียด/เหตุผลการเชิญเข้าร่วม</p>
+                <p style="margin: 5px 0 0 0; font-weight: bold; font-size: 16px;">{{reason}}</p>
+            </div>
+            <p>www.mro-ts@scg.com(Link Form)</p>
+            <p>ท่านสามารถตรวจสอบรายละเอียดเพิ่มเติมได้จากเอกสารที่แนบมาพร้อมกับจดหมายฉบับนี้</p>
+            <p style="margin-top: 30px;">จึงเรียนมาเพื่อโปรดพิจารณา</p>
+            <p>ขอแสดงความนับถือ<br><strong>MRO-TS</strong></p>
+        </div>
+        <div class="footer">
+            <p>อีเมลฉบับนี้เป็นการส่งโดยระบบอัตโนมัติ กรุณาอย่าตอบกลับ</p>
+            <p>&copy; {{year}} JR System. All rights reserved.</p>
+        </div>
+    </div>
+    </div>
+</body>
+
+</html>

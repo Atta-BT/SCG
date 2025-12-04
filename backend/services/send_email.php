@@ -12,7 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 
 // 2. เรียกใช้ Library (แบบวางข้างกัน)
 // __DIR__ คือที่อยู่ของไฟล์นี้ ต่อด้วย /vendor/autoload.php
-$autoloadPath = __DIR__ . '/../vendor/autoload.php';
+$autoloadPath = __DIR__ . '/vendor/autoload.php';
 
 if (file_exists($autoloadPath)) {
     require $autoloadPath;
@@ -75,20 +75,111 @@ try {
         }
     }
 
+    // 6.2 เพิ่มส่วนจัดการไฟล์เดิม (ที่ส่งมาเป็น URL)
+    if (isset($_POST['existing_files'])) {
+        foreach ($_POST['existing_files'] as $fileJson) {
+            // แปลง JSON String กลับเป็น Array
+            $fileData = json_decode($fileJson, true);
+
+            if ($fileData && isset($fileData['url'])) {
+                $url = $fileData['url'];
+                $fileName = $fileData['name'] ?? 'attachment.pdf';
+
+                // ดึงเนื้อไฟล์จาก URL (Download ชั่วคราวใน Memory)
+                // หมายเหตุ: Server ต้องออกเน็ตได้ และเปิด allow_url_fopen ใน php.ini
+                $fileContent = @file_get_contents($url);
+
+                if ($fileContent !== false) {
+                    // แนบไฟล์จาก Memory โดยตรง ไม่ต้อง save ลงเครื่อง
+                    $mail->addStringAttachment($fileContent, $fileName);
+                } else {
+                    // กรณีโหลดไม่ได้ ให้แนบ Link ไปในเนื้อหาเมลแทน (กันพลาด)
+                    $mail->Body .= "<br>Cannot attach file: <a href='$url'>$fileName</a>";
+                }
+            }
+        }
+    }
     // 7. เนื้อหา
     $mail->isHTML(true);
     $mail->Subject = $subject;
-    $mail->Body    = "
-        <h3>เรียน $vendorName</h3>
-        <p>ทางบริษัทมีความประสงค์เชิญท่านเสนอราคา...</p>
-        <p><strong>เหตุผลที่เลือก (วิธีพิเศษ):</strong> $reason</p>
-        <hr>
-        <p>จึงเรียนมาเพื่อโปรดพิจารณา</p>
-    ";
+    // 7. แบบเดิม (ไม่ใช้ Template)
+    //     $mail->Body    = "
+    //         <h3>เรียน $vendorName</h3>
+    //         <p>ทางบริษัทมีความประสงค์เชิญท่านเสนอราคา</p>
+    //         <p><strong>เหตุผลที่เลือก :</strong> $reason</p>
+    //         <hr>
+    //         <p>จึงเรียนมาเพื่อโปรดพิจารณา</p>
+    //     ";
+
+    //     $mail->send();
+    //     echo json_encode(["status" => "success", "message" => "ส่งอีเมลสำเร็จ"]);
+    // } catch (Exception $e) {
+    //     http_response_code(500);
+    //     echo json_encode(["status" => "error", "message" => "ส่งไม่สำเร็จ: {$mail->ErrorInfo}"]);
+    // }
+    // 7. จัดการเนื้อหาอีเมล (Template)
+    $mail->isHTML(true);
+    $mail->Subject = $subject;
+
+    // 7.1 อ่านไฟล์ Template HTML
+    //     $templatePath = __DIR__ . '/email_template.html';
+
+    //     if (file_exists($templatePath)) {
+    //         // อ่านเนื้อหาไฟล์ HTML เข้ามาในตัวแปร
+    //         $bodyContent = file_get_contents($templatePath);
+
+    //         // 7.2 แทนที่ตัวแปร (Placeholders) ด้วยข้อมูลจริง
+    //         $bodyContent = str_replace('{{vendor_name}}', $vendorName, $bodyContent);
+    //         $bodyContent = str_replace('{{reason}}', $reason, $bodyContent);
+    //         $bodyContent = str_replace('{{year}}', date('Y'), $bodyContent);
+
+    //         // กรณีที่มีลิงค์ไฟล์แนบเพิ่ม (จาก Logic Error เดิม)
+    //         // เราอาจจะสร้างตัวแปรไว้รอรับ หรือต่อท้ายไปเลยก็ได้
+    //         if (strpos($mail->Body, 'Cannot attach file') !== false) {
+    //             // ถ้ามี Error เรื่องไฟล์แนบในโค้ดส่วนบน ให้เอามาต่อท้ายเนื้อหา
+    //             $bodyContent .= "<br><hr>" . $mail->Body;
+    //         }
+
+    //         $mail->Body = $bodyContent;
+    //     } else {
+    //         // กรณีหาไฟล์ Template ไม่เจอ ให้ใช้ข้อความธรรมดา (Backup)
+    //         $mail->Body = "<h3>เรียน $vendorName</h3><p>เหตุผล: $reason</p><p>(ไม่พบไฟล์ Template)</p>";
+    //     }
+
+    // 7.2 จัดการเนื้อหาอีเมล (แบบไฟล์ PHP)
+    $mail->isHTML(true);
+    $mail->Subject = $subject;
+
+    $templatePath = __DIR__ . '/email_template.php';
+
+    if (file_exists($templatePath)) {
+
+        // --- เริ่มเทคนิค Output Buffering ---
+        ob_start(); // 1. เริ่มอัดเสียง (เก็บผลลัพธ์ไว้ใน Memory แทนการแสดงผลหน้าจอ)
+
+        // 2. เรียกไฟล์ template เข้ามาทำงาน 
+        // (ไฟล์นี้จะเห็นตัวแปร $vendorName, $reason ที่เราประกาศไว้ข้างบนได้ทันที)
+        include $templatePath;
+
+        // 3. หยุดอัด และเอาสิ่งที่อัดไว้มาใส่ตัวแปร $bodyContent
+        $bodyContent = ob_get_clean();
+        // --- จบเทคนิค ---
+
+        // กรณีที่มี Error ไฟล์แนบ (Optional)
+        if (isset($fileAttachError)) {
+            $bodyContent .= "<br><hr>" . $fileAttachError;
+        }
+
+        $mail->Body = $bodyContent;
+    } else {
+        // Fallback กรณีหาไฟล์ไม่เจอ
+        $mail->Body = "<h3>เรียน $vendorName</h3><p>เหตุผล: $reason</p>";
+    }
 
     $mail->send();
     echo json_encode(["status" => "success", "message" => "ส่งอีเมลสำเร็จ"]);
 } catch (Exception $e) {
+    // ... (ส่วน Catch Error เหมือนเดิม) ...
     http_response_code(500);
     echo json_encode(["status" => "error", "message" => "ส่งไม่สำเร็จ: {$mail->ErrorInfo}"]);
 }
