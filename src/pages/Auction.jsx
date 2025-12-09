@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { jobData } from '../data/mockData';
-import { documentSets } from '../data/documentData';
+import { PlayCircle } from 'lucide-react';
 
-// Import Components
+// import { jobData } from '../data/mockData';
+// import { documentSets } from '../data/documentData';
+
 import JobDetailsCard from '../components/common/JobDetailsCard';
 import ContentModal from '../components/modals/ContentModal';
 import PdfPreviewModal from '../components/modals/PdfPreviewModal';
@@ -13,35 +14,89 @@ import NormalForm from '../components/forms/NormalForm';
 const Auction = () => {
     const { id } = useParams();
     const navigate = useNavigate();
-    const data = jobData.find(item => item.id === Number(id));
 
-    // ดึงข้อมูลเริ่มต้นจาก Data
-    const initialDocData = documentSets[id] || { materials: {}, labor: {}, files: [] };
+    // 1. สร้าง State สำหรับเก็บข้อมูลงานที่ดึงมาจาก Backend
+    const [jobData, setJobData] = useState(null);
+    const [loading, setLoading] = useState(true);
 
-    // ✨ 1. สร้าง State เก็บไฟล์ที่นี่ (เพื่อให้แก้ไขได้และค่าไม่หาย)
-    const [attachedFiles, setAttachedFiles] = useState(initialDocData.files || []);
+    // State สำหรับไฟล์และ Modal
+    const [attachedFiles, setAttachedFiles] = useState([]); // เริ่มต้นเป็น array ว่าง
+    const [initialDocData, setInitialDocData] = useState({ materials: {}, labor: {}, files: [] });
 
     const [activeModal, setActiveModal] = useState(null);
     const [previewFile, setPreviewFile] = useState(null);
     const [isReviewMode, setIsReviewMode] = useState(false);
- 
 
-    if (!data) return <div className="text-center mt-10">ไม่พบข้อมูล</div>;
+    // 2. ฟังก์ชันดึงข้อมูลจาก Backend
+    useEffect(() => {
+        const fetchJobDetail = async () => {
+            try {
+                setLoading(true);
+                const response = await fetch(`http://localhost/mro_sts/New%20folder/my-react-vite-tailwind-app/backend/src/routes/api.php?id=${id}`);
+                const foundJob = await response.json();
+
+                if (foundJob && !foundJob.message && !foundJob.error) {
+
+                    // แปลง Materials String -> Array
+                    let materialsArray = [];
+                    if (typeof foundJob.materials === 'string') {
+                        materialsArray = foundJob.materials.split(',').map(s => s.trim());
+                    }
+
+                    // Map ข้อมูล (ไม่ต้องใช้ .find แล้ว เพราะ Backend ส่งมาตัวเดียวที่ถูกต้องแน่ๆ)
+                    const mappedData = {
+                        id: foundJob.JR_Id,
+                        jrNumber: foundJob.JR_Number,
+                        category: foundJob.JR_Title,
+                        // materials: materialsArray,
+                        // medianPrice: Number(foundJob.median_price) || 0,
+                        // method: foundJob.method || 'normal',
+                        // urgentType: foundJob.urgent_type,
+                        // status: foundJob.StatusName || 'รอสืบราคา'
+                    };
+
+                    setJobData(mappedData);
+
+                    // จำลองข้อมูลเอกสาร (เนื่องจาก Backend ยังไม่มีตารางไฟล์)
+                    // เราจะเอา materials มาใส่เป็นรายการเบื้องต้น
+                    setInitialDocData({
+                        materials: { list: materialsArray },
+                        labor: {},
+                        files: []
+                    });
+                } else {
+                    setJobData(null); // ไม่พบข้อมูล
+                }
+
+            } catch (error) {
+                console.error("Error fetching job details:", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchJobDetail();
+    }, [id]);
+
+    // Scroll to top เมื่อเปลี่ยนหน้า
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, [id]);
+
+    // 3. แสดง Loading หรือ Error
+    if (loading) return <div className="text-center mt-20 text-slate-500">กำลังโหลดข้อมูล...</div>;
+    if (!jobData) return <div className="text-center mt-20 text-red-500">ไม่พบข้อมูลงานนี้ในระบบ</div>;
 
     // --- ฟังก์ชันจัดการเมื่อกดปุ่มจากการ์ด ---
     const handleCardAction = (actionType) => {
         if (actionType === 'materials') {
-            setPreviewFile(initialDocData.materials);
+            setPreviewFile(initialDocData.materials); // อาจต้องปรับ Logic นี้ตามการใช้งานจริง
         } else if (actionType === 'labor') {
             setPreviewFile(initialDocData.labor);
         } else if (actionType === 'files') {
             setActiveModal('files');
         }
     };
-    
-    useEffect(() => {
-        window.scrollTo(0, 0);
-    }, [id]);
 
     return (
         <div className="flex justify-center min-h-screen bg-gray-50 p-6 font-sans relative">
@@ -55,36 +110,45 @@ const Auction = () => {
                     </svg>
                     กลับไปหน้าหลัก
                 </button>
-                
-                {/* Job Card */}
+
+                {/* Job Card (ส่ง jobData ที่มาจาก Backend เข้าไป) */}
                 {!isReviewMode && (
                     <JobDetailsCard
-                        data={data}
+                        data={jobData}
                         onOpenModal={handleCardAction}
                     />
                 )}
 
-                {/* Forms */}
+                {/* Forms (เลือกฟอร์มตาม method) */}
                 <div className="animate-fade-in-up">
-                    {data.method === 'urgent' ? (
-                        <SpecialForm data={data} isReviewMode={isReviewMode} setIsReviewMode={setIsReviewMode} attachedFiles={attachedFiles}/>
+                    {jobData.method === 'urgent' ? (
+                        <SpecialForm
+                            data={jobData}
+                            isReviewMode={isReviewMode}
+                            setIsReviewMode={setIsReviewMode}
+                            attachedFiles={attachedFiles}
+                        />
                     ) : (
-                        <NormalForm data={data} isReviewMode={isReviewMode} setIsReviewMode={setIsReviewMode} attachedFiles={attachedFiles}/>
+                        <NormalForm
+                            data={jobData}
+                            isReviewMode={isReviewMode}
+                            setIsReviewMode={setIsReviewMode}
+                            attachedFiles={attachedFiles}
+                        />
                     )}
                 </div>
             </div>
 
-            {/* --- Modal สำหรับแสดงรายการไฟล์แนบ (ปุ่มล่าง) --- */}
+            {/* --- Modal สำหรับแสดงรายการไฟล์แนบ --- */}
             <ContentModal
                 isOpen={!!activeModal}
                 onClose={() => setActiveModal(null)}
                 type={activeModal}
                 data={initialDocData}
-                
-                // ✨ 2. ส่ง State และ Function ลงไปให้ Modal
-                files={attachedFiles} 
+
+                files={attachedFiles}
                 setFiles={setAttachedFiles}
-                
+
                 onPreviewFile={(file) => setPreviewFile(file)}
             />
 
