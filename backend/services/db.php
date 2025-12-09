@@ -2,7 +2,7 @@
 // db.php
 
 $serverName = "LOCALHOST"; // หรือ IP Address เช่น 192.168.1.50
-$dbName = "jr-new"; // ชื่อ Database ใน SSMS
+$dbName = "ebidding"; // ชื่อ Database ใน SSMS
 $username = "sa"; // Username ของ SQL Server
 $password = "12345678"; // Password ของ SQL Server
 

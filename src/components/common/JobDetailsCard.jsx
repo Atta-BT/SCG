@@ -29,7 +29,6 @@ const JobDetailsCard = ({ data, onOpenModal }) => {
                 ) : (
                     <div className="flex items-center gap-2 bg-emerald-50 text-emerald-700 px-4 py-2 rounded-full border border-emerald-100 shadow-sm">
                         <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                        <span className="text-sm font-bold tracking-wide">วิธีปกติ</span>
                     </div>
                 )}
             </div>

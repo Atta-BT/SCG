@@ -1,52 +1,67 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, FileText, Eye, Printer, PlayCircle, FolderOpen, ArrowRight, MoreHorizontal, Clock, CheckCircle, RotateCcw } from 'lucide-react';
+import {
+    Search,
+    FileText,
+    Eye,
+    PlayCircle,
+    FolderOpen,
+    MoreHorizontal,
+    Clock,
+    CheckCircle,
+    RotateCcw,
+    ChevronLeft,
+    ChevronRight,
+    Database,
+    Sparkles,
+    TrendingUp
+} from 'lucide-react';
 
 const Home = () => {
     const navigate = useNavigate();
     const [searchTerm, setSearchTerm] = useState('');
-
     const [jobs, setJobs] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
 
-    // --- 1. เพิ่ม State สำหรับ Pagination ---
+    // --- Pagination Config ---
     const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 10; // กำหนดจำนวนแถวต่อหน้า
+    const itemsPerPage = 10;
 
+    const [statusFilter, setStatusFilter] = useState(null);
+
+    // --- Fetch Data ---
     const fetchData = async () => {
         try {
             setIsLoading(true);
-            // URL เดิมของคุณ
             const response = await fetch('http://localhost/mro_sts/New%20folder/my-react-vite-tailwind-app/backend/src/routes/api.php');
             const data = await response.json();
 
             if (Array.isArray(data)) {
                 data.sort((a, b) => {
-                    const idA = Number(a.JR_Id || a.jr_id || 0);
-                    const idB = Number(b.JR_Id || b.jr_id || 0);
+                    const idA = Number(a.Bidding_ID || 0);
+                    const idB = Number(b.Bidding_ID || 0);
                     return idB - idA;
                 });
-                const mappedData = data.map(item => {
-                    const savedStatus = localStorage.getItem(`job_status_${item.id}`);
 
-                    let materialsArray = [];
+                const mappedData = data.map(item => {
+                    let materialsStr = '';
                     if (typeof item.materials === 'string') {
-                        materialsArray = item.materials.split(',').map(s => s.trim());
+                        materialsStr = item.materials;
                     } else if (Array.isArray(item.materials)) {
-                        materialsArray = item.materials;
+                        materialsStr = item.materials.join(', ');
                     }
 
                     return {
-                        id: item.JR_Id || item.jr_id,
-                        jrNumber: item.JR_Number || item.jrNumber,
-                        jrTitle: item.JR_Title || item.jrTitle,
-                        workType: item.WorkType_ID || item.workType,
-                        currentStatus: item.StatusName,
+                        id: item.Bidding_ID || item.bidding_id,
+                        jrNumber: item.Job_ID || item.job_id,
+                        currentStatus: item.Status_Name || 'รอสืบราคา',
+                        statusId: Number(item.Status_ID),
+                        materials: materialsStr,
+                        biddingType: item.Bidding_Type || 'Normal'
                     };
                 });
                 setJobs(mappedData);
             } else {
-                console.error("Data received is not an array:", data);
                 setJobs([]);
             }
         } catch (error) {
@@ -58,304 +73,320 @@ const Home = () => {
 
     useEffect(() => {
         fetchData();
-        const handleStorageChange = () => fetchData();
-        window.addEventListener('storage', handleStorageChange);
-        return () => window.removeEventListener('storage', handleStorageChange);
     }, []);
 
-    // --- 2. รีเซ็ตหน้าเป็น 1 เมื่อมีการค้นหา ---
     useEffect(() => {
         setCurrentPage(1);
     }, [searchTerm]);
 
-    const getJobName = (job) => {
-        const materialList = Array.isArray(job.materials)
-            ? job.materials.join(', ')
-            : (job.materials || '');
-        return `${job.category || '-'}: ${materialList}`;
-    };
-
-    const handleActionClick = (id) => {
+    const handleStartBidding = (id) => {
         navigate(`/auction/${id}`);
     };
 
-    const handleResetStatus = () => {
-        if (window.confirm('ยืนยันการรีเซ็ตสถานะงานทั้งหมดกลับเป็นค่าเริ่มต้น?')) {
-            jobs.forEach(job => {
-                localStorage.removeItem(`job_status_${job.id}`);
-            });
-            fetchData();
+    const handleFilterClick = (id) => {
+        if (statusFilter === id) {
+            setStatusFilter(null);
+        } else {
+            setStatusFilter(id);
         }
+        setCurrentPage(1);
     };
 
-    // --- 3. คำนวณข้อมูลที่จะแสดงในหน้านี้ ---
+    // --- Filter & Pagination Logic ---
+    const filteredJobs = jobs.filter(job => {
+        const matchesSearch =
+            (job.jrNumber || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+            (job.materials || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+            (job.currentStatus || '').toLowerCase().includes(searchTerm.toLowerCase());
 
-    // 3.1 กรองข้อมูลจากการค้นหาก่อน
-    const filteredJobs = jobs.filter(job =>
-        (job.jrNumber || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-        getJobName(job).toLowerCase().includes(searchTerm.toLowerCase())
-    );
+        const matchesStatus = statusFilter === null || job.statusId === statusFilter;
 
-    // 3.2 คำนวณ index เริ่มต้นและสิ้นสุด
+        return matchesSearch && matchesStatus;
+    });
+
     const indexOfLastItem = currentPage * itemsPerPage;
     const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-
-    // 3.3 ตัดข้อมูลเฉพาะหน้าปัจจุบัน (Slice)
     const currentJobs = filteredJobs.slice(indexOfFirstItem, indexOfLastItem);
-
-    // 3.4 คำนวณจำนวนหน้าทั้งหมด
     const totalPages = Math.ceil(filteredJobs.length / itemsPerPage);
 
-    // 3.5 ฟังก์ชันเปลี่ยนหน้า
-    const goToNextPage = () => {
-        if (currentPage < totalPages) setCurrentPage(currentPage + 1);
-    };
+    const goToNextPage = () => currentPage < totalPages && setCurrentPage(currentPage + 1);
+    const goToPrevPage = () => currentPage > 1 && setCurrentPage(currentPage - 1);
+    
+    // --- Helper Components ---
 
-    const goToPrevPage = () => {
-        if (currentPage > 1) setCurrentPage(currentPage - 1);
-    };
+    // การ์ดแสดงผลรวม (Stats) - ปรับใหม่ให้สวยขึ้น
+    const StatCard = ({ title, count, icon: Icon, colorClass, bgClass, onClick, isActive }) => (
+        <div
+            onClick={onClick}
+            className={`
+                relative p-6 rounded-2xl border transition-all duration-300 cursor-pointer overflow-hidden group
+                ${isActive 
+                    ? `bg-gradient-to-br from-slate-800 to-slate-900 ring-2 ring-offset-2 ring-offset-slate-900 ${colorClass.replace('text-', 'ring-')} shadow-2xl shadow-blue-500/20 scale-[1.02]` 
+                    : 'bg-gradient-to-br from-slate-800 to-slate-850 border-slate-700/50 shadow-xl shadow-black/30 hover:shadow-2xl hover:shadow-black/40 hover:border-slate-600 hover:-translate-y-1'}
+            `}
+        >
+            {/* Animated Background Gradient */}
+            <div className={`absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-gradient-to-br ${bgClass} opacity-5`}></div>
+            
+            {/* Decorative Corner Element */}
+            <div className={`absolute -right-8 -top-8 w-32 h-32 rounded-full blur-2xl transition-transform group-hover:scale-125 ${bgClass} opacity-20`}></div>
 
-    // Component ย่อย (คงเดิม)
+            <div className="relative z-10 flex flex-col h-full justify-between">
+                <div className="flex items-center gap-3 mb-6">
+                    {/* Icon Box with Glow */}
+                    <div className={`p-3 rounded-xl ${bgClass} ${colorClass} bg-opacity-15 shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110`}>
+                        <Icon size={24} strokeWidth={2.5} />
+                    </div>
+                    <span className={`text-sm font-bold tracking-wide ${isActive ? 'text-slate-100' : 'text-slate-300'}`}>
+                        {title}
+                    </span>
+                </div>
+                <div className="flex items-end justify-between">
+                    <div className="flex items-baseline gap-2">
+                        <p className="text-5xl font-extrabold text-white tracking-tight">{count}</p>
+                        <span className={`text-xs font-semibold mb-2 ${colorClass} opacity-70`}>รายการ</span>
+                    </div>
+                    {isActive && (
+                        <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-white/10 backdrop-blur-sm">
+                            <div className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse"></div>
+                            <span className="text-[10px] font-semibold text-slate-300">Active</span>
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* Subtle Shine Effect */}
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent -skew-x-12 translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000"></div>
+        </div>
+    );
+
+    // ป้ายสถานะ (Badge) - ปรับใหม่
     const StatusBadge = ({ status }) => {
-        const styles = {
-            'รอสืบราคา': 'bg-blue-50 text-blue-700 border-blue-200',
-            'รอประกวดราคา': 'bg-amber-50 text-amber-700 border-amber-200',
-            'รออนุมัติ': 'bg-orange-50 text-orange-700 border-orange-200',
-            'เสร็จสิ้น': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        const config = {
+            'Quotation': { color: 'text-blue-300 bg-blue-500/20 border-blue-400/30', icon: Clock, glow: 'shadow-blue-500/30' },
+            'Bidding': { color: 'text-amber-300 bg-amber-500/20 border-amber-400/30', icon: FolderOpen, glow: 'shadow-amber-500/30' },
+            'Approval': { color: 'text-orange-300 bg-orange-500/20 border-orange-400/30', icon: MoreHorizontal, glow: 'shadow-orange-500/30' },
+            'Completed': { color: 'text-emerald-300 bg-emerald-500/20 border-emerald-400/30', icon: CheckCircle, glow: 'shadow-emerald-500/30' },
         };
-        const icons = {
-            'รอสืบราคา': <Clock size={12} className="mr-1" />,
-            'รอประกวดราคา': <FileText size={12} className="mr-1" />,
-            'รออนุมัติ': <MoreHorizontal size={12} className="mr-1" />,
-            'เสร็จสิ้น': <CheckCircle size={12} className="mr-1" />,
-        };
+
+        const style = config[status] || { color: 'text-slate-400 bg-slate-700/50 border-slate-600', icon: FileText, glow: '' };
+        const Icon = style.icon;
 
         return (
-            <span className={`inline-flex items-center py-1 px-2.5 rounded-full text-xs font-semibold border ${styles[status] || 'bg-gray-50 text-gray-600'} transition-all`}>
-                {icons[status]} {status}
+            <span className={`inline-flex items-center py-2 px-4 rounded-full text-xs font-bold border backdrop-blur-sm ${style.color} ${style.glow} shadow-lg transition-all hover:scale-105`}>
+                <Icon size={14} className="mr-2" strokeWidth={2.5} /> {status}
             </span>
         );
     };
 
-    const ActionButton = ({ id, status }) => {
-        if (status === 'รออนุมัติ') {
-            return (
-                <button className="flex items-center justify-center gap-2 bg-gray-100 text-gray-500 border border-gray-200 px-4 py-2 rounded-lg font-medium text-xs w-full md:w-auto min-w-[130px] cursor-default">
-                    <Clock size={16} />
-                    <span>รอผลอนุมัติ</span>
-                </button>
-            );
-        }
-
-        switch (status) {
-            case 'รอสืบราคา':
-                return (
-                    <button onClick={() => handleActionClick(id)} className="group flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium text-xs shadow-md shadow-blue-200 hover:shadow-lg transition-all w-full md:w-auto min-w-[130px]">
-                        <PlayCircle size={16} />
-                        <span>การสืบราคา</span>
-                        <ArrowRight size={14} className="opacity-0 group-hover:opacity-100 -ml-2 group-hover:ml-0 transition-all text-blue-200" />
-                    </button>
-                );
-            case 'รอประกวดราคา':
-                return (
-                    <button onClick={() => handleActionClick(id)} className="group flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg font-medium text-xs shadow-md shadow-amber-200 hover:shadow-lg transition-all w-full md:w-auto min-w-[130px]">
-                        <FolderOpen size={16} />
-                        <span>เปิดซอง</span>
-                    </button>
-                );
-            case 'เสร็จสิ้น':
-                return (
-                    <button className="flex items-center justify-center gap-2 bg-white text-emerald-600 hover:bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-lg font-medium text-xs transition-all w-full md:w-auto min-w-[130px]">
-                        <Printer size={16} />
-                        <span>พิมพ์ผล</span>
-                    </button>
-                );
-            default:
-                return (
-                    <button className="flex items-center justify-center gap-2 bg-white text-slate-500 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-lg font-medium text-xs transition-all w-full md:w-auto min-w-[130px]">
-                        <Eye size={16} />
-                        <span>ดูรายละเอียด</span>
-                    </button>
-                );
-        }
-    };
-
     return (
-        <div className="min-h-screen bg-slate-50 font-sans text-slate-800 pt-8 pb-12">
-            <div className="container mx-auto px-4 max-w-7xl">
+        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 font-sans text-slate-200 py-10 relative overflow-hidden">
+            {/* Animated Background Elements */}
+            <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl animate-pulse"></div>
+                <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
+            </div>
 
-                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-8 gap-6">
-                    <div>
-                        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">รายการงานประมูล</h1>
-                        <p className="text-slate-500 text-sm mt-1">รายการงานทั้งหมดที่รอการดำเนินการสืบราคา</p>
+            <div className="container mx-auto px-4 max-w-7xl relative z-10">
+
+                {/* Header Section - Enhanced */}
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-12 gap-6">
+                    <div className="space-y-3">
+                        <div className="flex items-center gap-4">
+                            <div className="relative">
+                                <div className="absolute inset-0 bg-blue-600 rounded-2xl blur-xl opacity-50"></div>
+                                <div className="relative p-3 bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl text-white shadow-2xl shadow-blue-900/50">
+                                    <Database size={32} strokeWidth={2.5} />
+                                </div>
+                            </div>
+                            <div>
+                                <h1 className="text-4xl font-black text-white tracking-tight flex items-center gap-3">
+                                    E-Bidding System
+                                    <Sparkles size={24} className="text-blue-400 animate-pulse" />
+                                </h1>
+                                <p className="text-slate-400 text-sm mt-1 flex items-center gap-2">
+                                    <TrendingUp size={14} className="text-blue-400" />
+                                    จัดการและติดตามสถานะงานสืบราคาอย่างมีประสิทธิภาพ
+                                </p>
+                            </div>
+                        </div>
                     </div>
 
-                    <div className="flex gap-3 w-full lg:w-auto">
-                        <div className="relative w-full lg:w-96 group">
-                            <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 group-focus-within:text-blue-600 transition-colors">
-                                <Search size={18} />
+                    <div className="flex gap-3 w-full md:w-auto">
+                        <div className="relative w-full md:w-96 group">
+                            <span className="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-500 group-focus-within:text-blue-400 transition-colors z-10">
+                                <Search size={20} strokeWidth={2.5} />
                             </span>
                             <input
                                 type="text"
-                                className="w-full py-2.5 pl-10 pr-4 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-50 text-sm shadow-sm transition-all placeholder:text-slate-400"
-                                placeholder="ค้นหาเลขที่ JR, ชื่องาน..."
+                                className="w-full py-3.5 pl-12 pr-5 rounded-2xl border border-slate-700/50 bg-slate-800/50 backdrop-blur-sm focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/30 text-sm text-slate-100 shadow-xl shadow-black/30 transition-all placeholder:text-slate-500 font-medium"
+                                placeholder="🔍 ค้นหา JR Number, รายละเอียด หรือสถานะ..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                             />
+                            <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-blue-500/20 to-purple-500/20 opacity-0 group-focus-within:opacity-100 transition-opacity blur-xl -z-10"></div>
                         </div>
-
-                        <button
-                            onClick={handleResetStatus}
-                            className="flex items-center justify-center px-4 py-2 bg-white border border-slate-200 text-slate-600 rounded-xl hover:bg-slate-50 hover:text-red-600 transition-colors shadow-sm"
-                            title="โหลดข้อมูลใหม่"
-                        >
-                            <RotateCcw size={18} />
-                        </button>
                     </div>
                 </div>
 
-                {/* Stats Cards */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
-                    <div className="bg-white p-5 rounded-2xl shadow-[0_2px_10px_-3px_rgba(6,81,237,0.1)] border border-slate-100 hover:shadow-md transition-all cursor-pointer group relative overflow-hidden">
-                        <div className="absolute right-0 top-0 w-16 h-16 bg-blue-50 rounded-bl-full -mr-2 -mt-2 transition-transform group-hover:scale-110"></div>
-                        <div className="relative z-10">
-                            <div className="flex items-center gap-3 mb-2">
-                                <div className="p-2 bg-blue-100 text-blue-600 rounded-lg">
-                                    <Clock size={20} />
-                                </div>
-                                <span className="text-sm font-semibold text-slate-500">รอสืบราคา</span>
-                            </div>
-                            <p className="text-3xl font-bold text-slate-800">{jobs.filter(j => j.currentStatus === 'รอสืบราคา').length}</p>
-                        </div>
-                    </div>
-
-                    <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 opacity-60">
-                        <div className="flex items-center gap-3 mb-2">
-                            <div className="p-2 bg-amber-50 text-amber-600 rounded-lg"><FolderOpen size={20} /></div>
-                            <span className="text-sm font-semibold text-slate-500">รอประกวดราคา</span>
-                        </div>
-                        <p className="text-3xl font-bold text-slate-800">{jobs.filter(j => j.currentStatus === 'รอประกวดราคา').length}</p>
-                    </div>
-
-                    <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
-                        <div className="flex items-center gap-3 mb-2">
-                            <div className="p-2 bg-orange-50 text-orange-600 rounded-lg"><MoreHorizontal size={20} /></div>
-                            <span className="text-sm font-semibold text-slate-500">รออนุมัติ</span>
-                        </div>
-                        <p className="text-3xl font-bold text-slate-800">{jobs.filter(j => j.currentStatus === 'รออนุมัติ').length}</p>
-                    </div>
-
-                    <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 opacity-60">
-                        <div className="flex items-center gap-3 mb-2">
-                            <div className="p-2 bg-emerald-50 text-emerald-600 rounded-lg"><CheckCircle size={20} /></div>
-                            <span className="text-sm font-semibold text-slate-500">เสร็จสิ้น</span>
-                        </div>
-                        <p className="text-3xl font-bold text-slate-800">{jobs.filter(j => j.currentStatus === 'เสร็จสิ้น').length}</p>
-                    </div>
+                {/* Dashboard Stats - Enhanced Grid */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-5 mb-10">
+                    <StatCard
+                        title="Quotation"
+                        count={jobs.filter(j => j.statusId === 1).length}
+                        icon={Clock}
+                        bgClass="bg-blue-500" 
+                        colorClass="text-blue-400"
+                        onClick={() => handleFilterClick(1)}
+                        isActive={statusFilter === 1}
+                    />
+                    <StatCard
+                        title="Bidding"
+                        count={jobs.filter(j => j.statusId === 2).length}
+                        icon={FolderOpen}
+                        bgClass="bg-amber-500"
+                        colorClass="text-amber-400"
+                        onClick={() => handleFilterClick(2)}
+                        isActive={statusFilter === 2}
+                    />
+                    <StatCard
+                        title="Approval"
+                        count={jobs.filter(j => j.statusId === 3).length}
+                        icon={MoreHorizontal}
+                        bgClass="bg-orange-500"
+                        colorClass="text-orange-400"
+                        onClick={() => handleFilterClick(3)}
+                        isActive={statusFilter === 3}
+                    />
+                    <StatCard
+                        title="Completed"
+                        count={jobs.filter(j => j.statusId === 4).length}
+                        icon={CheckCircle}
+                        bgClass="bg-emerald-500"
+                        colorClass="text-emerald-400"
+                        onClick={() => handleFilterClick(4)}
+                        isActive={statusFilter === 4}
+                    />
                 </div>
 
-                {/* Table */}
-                <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                {/* Main Table - Enhanced */}
+                <div className="bg-slate-800/50 backdrop-blur-sm rounded-3xl shadow-2xl shadow-black/40 border border-slate-700/50 overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                             <thead>
-                                <tr className="bg-slate-50/80 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
-                                    <th className="py-5 px-6 font-semibold w-16 text-center">JR ID</th>
-                                    <th className="py-5 px-4 font-semibold w-40">JR Number</th>
-                                    <th className="py-5 px-4 font-semibold">รายละเอียดงาน</th>
-                                    <th className="py-5 px-4 font-semibold text-right w-36">WORK TYPE</th>
-                                    <th className="py-5 px-4 font-semibold text-center w-36">สถานะ</th>
-                                    <th className="py-5 px-6 font-semibold text-center w-48">การดำเนินการ</th>
+                                <tr className="bg-gradient-to-r from-slate-900/80 to-slate-800/80 backdrop-blur-sm border-b border-slate-700/50 text-xs uppercase tracking-wider text-slate-300 font-bold">
+                                    <th className="py-6 px-6 w-20 text-center">#</th>
+                                    <th className="py-6 px-6 w-48">JR Number</th>
+                                    <th className="py-6 px-6">รายละเอียด / Materials</th>
+                                    <th className="py-6 px-6 text-center w-40">สถานะ</th>
+                                    <th className="py-6 px-6 text-center w-48">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 text-sm">
+                            <tbody className="divide-y divide-slate-700/50 text-sm">
                                 {isLoading ? (
                                     <tr>
-                                        <td colSpan="6" className="text-center py-8 text-slate-400">
-                                            กำลังโหลดข้อมูล...
+                                        <td colSpan="5" className="text-center py-16 text-slate-400">
+                                            <div className="flex flex-col items-center gap-4">
+                                                <div className="relative">
+                                                    <div className="w-16 h-16 border-4 border-slate-700 border-t-blue-500 rounded-full animate-spin"></div>
+                                                    <div className="absolute inset-0 w-16 h-16 border-4 border-transparent border-t-purple-500 rounded-full animate-spin animation-delay-150"></div>
+                                                </div>
+                                                <span className="text-sm font-semibold">กำลังโหลดข้อมูล...</span>
+                                            </div>
                                         </td>
                                     </tr>
-                                ) : filteredJobs.length === 0 ? (
+                                ) : currentJobs.length === 0 ? (
                                     <tr>
-                                        <td colSpan="6" className="text-center py-8 text-slate-400">
-                                            ไม่พบข้อมูลในระบบ
+                                        <td colSpan="5" className="text-center py-20 text-slate-400">
+                                            <div className="flex flex-col items-center gap-4">
+                                                <div className="p-6 bg-slate-700/30 rounded-3xl">
+                                                    <FileText size={64} className="text-slate-600" strokeWidth={1.5} />
+                                                </div>
+                                                <div className="space-y-1">
+                                                    <p className="text-lg font-bold text-slate-300">ไม่พบข้อมูล</p>
+                                                    <p className="text-xs text-slate-500">ลองค้นหาด้วยคำอื่นหรือปรับเปลี่ยนตัวกรอง</p>
+                                                </div>
+                                            </div>
                                         </td>
                                     </tr>
                                 ) : (
-                                    currentJobs.map((job, index) => {
-                                        const status = job.currentStatus || 'รอสืบราคา';
-
-                                        return (
-                                            <tr key={job.id || index} className="hover:bg-blue-50/30 transition-colors group">
-                                                <td className="py-6 px-6 text-slate-400 text-center font-medium">
+                                    currentJobs.map((job, index) => (
+                                        <tr key={job.id} className="hover:bg-slate-700/30 transition-all duration-200 group">
+                                            <td className="py-6 px-6 text-slate-400 text-center font-bold">
+                                                <div className="w-8 h-8 rounded-lg bg-slate-700/50 flex items-center justify-center mx-auto group-hover:bg-blue-500/20 group-hover:text-blue-300 transition-all">
                                                     {indexOfFirstItem + index + 1}
-                                                </td>
+                                                </div>
+                                            </td>
 
-                                                <td className="py-6 px-4 align-top">
-                                                    <div className="font-bold text-slate-700 mb-2">{job.jrNumber}</div>
-                                                </td>
+                                            <td className="py-6 px-6 align-middle">
+                                                <div className="font-bold text-slate-200 bg-gradient-to-r from-slate-700/50 to-slate-700/30 inline-block px-4 py-2 rounded-xl border border-slate-600/50 group-hover:border-blue-500/50 group-hover:text-blue-200 group-hover:shadow-lg group-hover:shadow-blue-500/20 transition-all">
+                                                    {job.jrNumber}
+                                                </div>
+                                            </td>
 
-                                                <td className="py-6 px-4 align-top">
-                                                    <div className="text-slate-800 font-medium text-[15px] mb-1 group-hover:text-blue-600 transition-colors cursor-pointer">
-                                                        {job.jrTitle}
-                                                    </div>
-                                                </td>
+                                            <td className="py-6 px-6 align-middle">
+                                                <div className="text-slate-300 line-clamp-2 max-w-lg font-medium" title={job.materials}>
+                                                    {job.materials || '-'}
+                                                </div>
+                                            </td>
 
-                                                <td className="py-6 px-4 text-right align-top">
-                                                    <span className="font-mono text-slate-600 bg-slate-100 px-2 py-1 rounded text-xs font-semibold">
-                                                        {job.WorkType_ID || job.workType || '-'}
-                                                    </span>
-                                                </td>
+                                            <td className="py-6 px-6 text-center align-middle">
+                                                <StatusBadge status={job.currentStatus} />
+                                            </td>
 
-                                                <td className="py-6 px-4 text-center align-top pt-6">
-                                                    {job.currentStatus}
-                                                </td>
-
-                                                <td className="py-6 px-6 text-center align-top pt-5">
-                                                    <div className="flex justify-center">
+                                            <td className="py-6 px-6 text-center align-middle">
+                                                <div className="flex justify-center">
+                                                    {job.statusId === 1 ? (
                                                         <button
-                                                            onClick={() => navigate(`/auction/${job.id}`)}
-
-                                                            className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium text-xs shadow-md transition-all hover:scale-105"
+                                                            onClick={() => handleStartBidding(job.id)}
+                                                            className={`flex items-center justify-center gap-2.5 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-xl transition-all hover:scale-105 hover:-translate-y-0.5 min-w-[140px] relative overflow-hidden group/btn
+                                                                ${job.biddingType === 'Special'
+                                                                    ? 'bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 shadow-purple-900/50' 
+                                                                    : 'bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 shadow-blue-900/50'      
+                                                                }`}
                                                         >
-                                                            <PlayCircle size={16} />
-                                                            <span>เริ่มสืบราคา</span>
+                                                            <PlayCircle size={16} strokeWidth={2.5} className="relative z-10" />
+                                                            <span className="relative z-10">{job.biddingType === 'Special' ? 'สืบราคา (พิเศษ)' : 'เริ่มสืบราคา'}</span>
+                                                            <div className="absolute inset-0 bg-white/20 translate-y-full group-hover/btn:translate-y-0 transition-transform duration-300"></div>
                                                         </button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        );
-                                    })
+                                                    ) : (
+                                                        <div className="text-slate-600 text-xs font-semibold px-4 py-2 bg-slate-700/30 rounded-lg border border-slate-700/50">
+                                                            รอดำเนินการ
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))
                                 )}
                             </tbody>
                         </table>
                     </div>
 
-                    {/* ⚠️ ส่วน Footer สำหรับ Pagination */}
-                    <div className="p-4 border-t border-slate-200 bg-slate-50 text-slate-500 text-xs flex justify-between items-center">
-                        <span className="font-medium">
-                            แสดง {filteredJobs.length > 0 ? indexOfFirstItem + 1 : 0} ถึง {Math.min(indexOfLastItem, filteredJobs.length)} จากทั้งหมด {filteredJobs.length} รายการ
+                    {/* Pagination - Enhanced */}
+                    <div className="p-5 border-t border-slate-700/50 bg-gradient-to-r from-slate-900/50 to-slate-800/50 backdrop-blur-sm text-slate-300 text-xs flex flex-col sm:flex-row justify-between items-center gap-4">
+                        <span className="font-bold text-sm flex items-center gap-2">
+                            <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></div>
+                            แสดง <span className="text-blue-400">{filteredJobs.length > 0 ? indexOfFirstItem + 1 : 0}</span> ถึง <span className="text-blue-400">{Math.min(indexOfLastItem, filteredJobs.length)}</span> จากทั้งหมด <span className="text-blue-400">{filteredJobs.length}</span> รายการ
                         </span>
 
-                        <div className="flex gap-2 items-center">
-                            {/* แสดงเลขหน้า */}
-                            <span className="mr-2 hidden sm:inline text-slate-400">
-                                หน้า {currentPage} / {totalPages || 1}
-                            </span>
-
+                        <div className="flex items-center gap-3 bg-slate-900/80 backdrop-blur-sm p-2 rounded-xl border border-slate-700/50 shadow-xl">
                             <button
                                 onClick={goToPrevPage}
                                 disabled={currentPage === 1}
-                                className="px-4 py-2 border border-slate-200 rounded-lg bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-colors"
+                                className="p-2.5 rounded-lg hover:bg-blue-500/20 text-slate-300 hover:text-blue-300 disabled:opacity-30 disabled:hover:bg-transparent transition-all disabled:cursor-not-allowed"
                             >
-                                ย้อนกลับ
+                                <ChevronLeft size={18} strokeWidth={2.5} />
                             </button>
+                            <div className="px-5 py-2 bg-gradient-to-r from-blue-600 to-blue-700 rounded-lg font-bold text-white shadow-lg shadow-blue-900/50">
+                                {currentPage} / {totalPages || 1}
+                            </div>
                             <button
                                 onClick={goToNextPage}
                                 disabled={currentPage === totalPages || totalPages === 0}
-                                className="px-4 py-2 border border-slate-200 rounded-lg bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-colors"
+                                className="p-2.5 rounded-lg hover:bg-blue-500/20 text-slate-300 hover:text-blue-300 disabled:opacity-30 disabled:hover:bg-transparent transition-all disabled:cursor-not-allowed"
                             >
-                                ถัดไป
+                                <ChevronRight size={18} strokeWidth={2.5} />
                             </button>
                         </div>
                     </div>
