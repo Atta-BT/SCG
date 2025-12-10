@@ -104,7 +104,7 @@ const Auction = () => {
     };
 
     return (
-        <div className="flex justify-center min-h-screen bg-slate-50 p-6 font-sans relative">
+        <div className="flex justify-center min-h-screen bg-slate-900 p-6 font-sans relative">
             <div className="w-full max-w-5xl space-y-6">
                 
                 {/* ปุ่มย้อนกลับ */}
@@ -115,7 +115,7 @@ const Auction = () => {
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                     </svg>
-                    กลับไปหน้าหลัก
+                    ย้อนกลับ
                 </button>
 
                 {/* Job Card (แสดงรายละเอียดงาน) */}

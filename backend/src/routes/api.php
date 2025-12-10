@@ -1,26 +1,44 @@
 <?php
-// src/routes/api.php
+// ไฟล์: src/routes/api.php
 
+// 1. HEADERS & CONFIG
 header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers, Authorization, X-Requested-With");
+header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
+header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With");
 header("Content-Type: application/json; charset=UTF-8");
 
-require_once __DIR__ . '/../controllers/AuctionController.php';
-
-$request_method = $_SERVER["REQUEST_METHOD"];
-
-if ($request_method == 'GET') {
-    $controller = new AuctionController();
-
-    // เช็คว่า URL มี ?id=... ไหม
-    if (isset($_GET['id']) && !empty($_GET['id'])) {
-        // ถ้ามี ให้เรียกฟังก์ชันดึงรายตัว
-        $controller->getAuctionById($_GET['id']);
-    } else {
-        // ถ้าไม่มี ให้ดึงทั้งหมด
-        $controller->getAllAuctions();
-    }
-} else {
-    http_response_code(405);
-    echo json_encode(array("message" => "Method Not Allowed"));
+// Preflight Check
+if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
+    http_response_code(200);
+    exit();
 }
+
+// Dev Config
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
+
+try {
+    $request_method = $_SERVER["REQUEST_METHOD"];
+    $action = $_GET['action'] ?? '';
+    $id = $_GET['id'] ?? null;
+
+    if ($request_method !== 'GET') {
+        throw new Exception("Method Not Allowed", 405);
+    }
+    
+    if ($action === 'get_vendors') {
+        require_once __DIR__ . '/vendor_routes.php';
+        
+    } else {
+        require_once __DIR__ . '/auction_routes.php';
+    }
+
+} catch (Exception $e) {
+    // 3. CENTRAL ERROR HANDLING
+    http_response_code($e->getCode() ?: 500);
+    echo json_encode([
+        "error" => true,
+        "message" => $e->getMessage()
+    ]);
+}
+?>

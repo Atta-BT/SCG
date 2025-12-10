@@ -83,6 +83,14 @@ const Home = () => {
         navigate(`/auction/${id}`);
     };
 
+    const handleStartApproval = (id) => {
+        navigate(`/committee`);
+    };
+
+      const handleStartComplete = (id) => {
+        navigate(`/completed/${id}`);
+    };
+
     const handleFilterClick = (id) => {
         if (statusFilter === id) {
             setStatusFilter(null);
@@ -111,7 +119,7 @@ const Home = () => {
 
     const goToNextPage = () => currentPage < totalPages && setCurrentPage(currentPage + 1);
     const goToPrevPage = () => currentPage > 1 && setCurrentPage(currentPage - 1);
-    
+
     // --- Helper Components ---
 
     // การ์ดแสดงผลรวม (Stats) - ปรับใหม่ให้สวยขึ้น
@@ -120,14 +128,14 @@ const Home = () => {
             onClick={onClick}
             className={`
                 relative p-6 rounded-2xl border transition-all duration-300 cursor-pointer overflow-hidden group
-                ${isActive 
-                    ? `bg-gradient-to-br from-slate-800 to-slate-900 ring-2 ring-offset-2 ring-offset-slate-900 ${colorClass.replace('text-', 'ring-')} shadow-2xl shadow-blue-500/20 scale-[1.02]` 
+                ${isActive
+                    ? `bg-gradient-to-br from-slate-800 to-slate-900 ring-2 ring-offset-2 ring-offset-slate-900 ${colorClass.replace('text-', 'ring-')} shadow-2xl shadow-blue-500/20 scale-[1.02]`
                     : 'bg-gradient-to-br from-slate-800 to-slate-850 border-slate-700/50 shadow-xl shadow-black/30 hover:shadow-2xl hover:shadow-black/40 hover:border-slate-600 hover:-translate-y-1'}
             `}
         >
             {/* Animated Background Gradient */}
             <div className={`absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-gradient-to-br ${bgClass} opacity-5`}></div>
-            
+
             {/* Decorative Corner Element */}
             <div className={`absolute -right-8 -top-8 w-32 h-32 rounded-full blur-2xl transition-transform group-hover:scale-125 ${bgClass} opacity-20`}></div>
 
@@ -204,10 +212,10 @@ const Home = () => {
                                     E-Bidding System
                                     <Sparkles size={24} className="text-blue-400 animate-pulse" />
                                 </h1>
-                                <p className="text-slate-400 text-sm mt-1 flex items-center gap-2">
+                                {/* <p className="text-slate-400 text-sm mt-1 flex items-center gap-2">
                                     <TrendingUp size={14} className="text-blue-400" />
                                     จัดการและติดตามสถานะงานสืบราคาอย่างมีประสิทธิภาพ
-                                </p>
+                                </p> */}
                             </div>
                         </div>
                     </div>
@@ -235,7 +243,7 @@ const Home = () => {
                         title="Quotation"
                         count={jobs.filter(j => j.statusId === 1).length}
                         icon={Clock}
-                        bgClass="bg-blue-500" 
+                        bgClass="bg-blue-500"
                         colorClass="text-blue-400"
                         onClick={() => handleFilterClick(1)}
                         isActive={statusFilter === 1}
@@ -337,19 +345,42 @@ const Home = () => {
                                             <td className="py-6 px-6 text-center align-middle">
                                                 <div className="flex justify-center">
                                                     {job.statusId === 1 ? (
+                                                        // === กรณี Status 1: ปุ่มเริ่มสืบราคา (สีม่วง/น้ำเงิน) ===
                                                         <button
                                                             onClick={() => handleStartBidding(job.id)}
                                                             className={`flex items-center justify-center gap-2.5 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-xl transition-all hover:scale-105 hover:-translate-y-0.5 min-w-[140px] relative overflow-hidden group/btn
                                                                 ${job.biddingType === 'Special'
-                                                                    ? 'bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 shadow-purple-900/50' 
-                                                                    : 'bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 shadow-blue-900/50'      
+                                                                    ? 'bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 shadow-purple-900/50'
+                                                                    : 'bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 shadow-blue-900/50'
                                                                 }`}
                                                         >
                                                             <PlayCircle size={16} strokeWidth={2.5} className="relative z-10" />
                                                             <span className="relative z-10">{job.biddingType === 'Special' ? 'สืบราคา (พิเศษ)' : 'เริ่มสืบราคา'}</span>
                                                             <div className="absolute inset-0 bg-white/20 translate-y-full group-hover/btn:translate-y-0 transition-transform duration-300"></div>
                                                         </button>
+                                                    ) : job.statusId === 3 ? (
+                                                        <button
+                                                            onClick={() => handleStartApproval(job.id)}
+                                                            className="flex items-center justify-center gap-2.5 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-xl transition-all hover:scale-105 hover:-translate-y-0.5 min-w-[140px] relative overflow-hidden group/btn bg-gradient-to-r from-orange-600 to-orange-700 hover:from-orange-500 hover:to-orange-600 shadow-orange-900/50"
+                                                        >
+                                                            {/* อย่าลืม import CheckCircle หรือ icon ที่ต้องการด้วยนะครับ */}
+                                                            <MoreHorizontal size={16} strokeWidth={2.5} className="relative z-10" />
+                                                            <span className="relative z-10">รออนุมัติ</span>
+                                                            <div className="absolute inset-0 bg-white/20 translate-y-full group-hover/btn:translate-y-0 transition-transform duration-300"></div>
+                                                        </button>
+                                                    ) : job.statusId === 4 ? (
+                                                    
+                                                        <button
+                                                            onClick={() => handleStartComplete(job.id)}
+                                                            className="flex items-center justify-center gap-2.5 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-xl transition-all hover:scale-105 hover:-translate-y-0.5 min-w-[140px] relative overflow-hidden group/btn bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 shadow-emerald-900/50"
+                                                        >
+                                                           
+                                                            <CheckCircle size={16} strokeWidth={2.5} className="relative z-10" />
+                                                            <span className="relative z-10">เสร็จสิ้น</span>
+                                                            <div className="absolute inset-0 bg-white/20 translate-y-full group-hover/btn:translate-y-0 transition-transform duration-300"></div>
+                                                        </button>
                                                     ) : (
+                                                        // === กรณีอื่นๆ: ป้ายรอดำเนินการ ===
                                                         <div className="text-slate-600 text-xs font-semibold px-4 py-2 bg-slate-700/30 rounded-lg border border-slate-700/50">
                                                             รอดำเนินการ
                                                         </div>

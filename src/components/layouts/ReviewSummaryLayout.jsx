@@ -5,7 +5,7 @@ const ReviewSummaryLayout = ({
   description, 
   icon, 
   endDate, 
-  files, // ✨ รับรายการไฟล์จาก State หลักที่ส่งเข้ามา
+  files, 
   onBack, 
   onConfirm, 
   confirmText = "ยืนยัน",

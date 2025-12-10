@@ -1,13 +1,23 @@
 // components/inputs/EditableSelect.js
 import React, { useState } from 'react';
 
-const EditableSelect = ({ label, value, onChange, options, placeholder, required = false }) => {
+const EditableSelect = ({ 
+    label, 
+    value, 
+    onChange, 
+    options, 
+    placeholder, 
+    required = false,
+    themeColor = "slate" 
+}) => {
     const [showList, setShowList] = useState(false);
+    const labelClass = themeColor === 'red' ? 'text-red-700' : (themeColor === 'blue' ? 'text-blue-700' : 'text-slate-700');
+    const ringClass = themeColor === 'red' ? 'focus:ring-red-500 focus:border-red-500' : 'focus:ring-blue-500 focus:border-blue-500';
 
     return (
         <div className="relative">
             {label && (
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className={`block text-sm font-bold mb-1 ${labelClass}`}>
                     {label} {required && <span className="text-red-500">*</span>}
                 </label>
             )}
@@ -19,7 +29,16 @@ const EditableSelect = ({ label, value, onChange, options, placeholder, required
                     onChange={(e) => onChange(e.target.value)}
                     onFocus={() => setShowList(true)}
                     onBlur={() => setTimeout(() => setShowList(false), 200)}
-                    className="w-full border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border pr-10"
+                    
+                    
+                   className={`
+                        w-full rounded-xl shadow-sm p-3 border pr-10 outline-none transition-all
+                        bg-slate-600 border-transparent 
+                        text-white 
+                        placeholder:text-slate-300
+                        ${ringClass}
+                    `}
+                    
                     placeholder={placeholder}
                     autoComplete="off"
                 />
@@ -36,10 +55,10 @@ const EditableSelect = ({ label, value, onChange, options, placeholder, required
                             <div 
                                 key={index}
                                 onMouseDown={() => { 
-                                    onChange(option); // ส่งค่ากลับไป
+                                    onChange(option); 
                                     setShowList(false);
                                 }}
-                                className="px-4 py-3 hover:bg-blue-50 cursor-pointer text-sm text-slate-700 border-b border-gray-50 last:border-none"
+                                className="px-4 py-3 hover:bg-slate-50 cursor-pointer text-sm text-slate-700 border-b border-gray-50 last:border-none"
                             >
                                 {option}
                             </div>

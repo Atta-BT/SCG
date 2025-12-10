@@ -4,40 +4,25 @@ require_once __DIR__ . '/../../services/db.php';
 
 class AuctionController
 {
-    // --- 1. ฟังก์ชันดึงทั้งหมด (สำหรับหน้า Home) ---
+    // --- 1. ฟังก์ชันดึงทั้งหมด ---
     public function getAllAuctions()
     {
         global $conn;
-
         try {
             $sql = "SELECT 
                         b.Bidding_ID,
                         b.Job_ID,
                         b.Status_ID,
                         s.Status_Name,
-                        
-                        -- ดึงค่า WorkType_ID มาเผื่อดู (ใช้ ISNULL กันค่าว่าง)
                         ISNULL(jr.WorkType_ID, '-') AS WorkType_ID,
-
-                        -- Logic แยกประเภท: 
-                        -- เช็ค WorkType_ID ว่าตรงกับรหัสพิเศษหรือไม่ (ต้องแก้ '99' เป็นรหัสจริงของคุณ)
                         CASE 
-                            WHEN CAST(jr.WorkType_ID AS NVARCHAR(50)) = 'BD' OR CAST(jr.WorkType_ID AS NVARCHAR(50)) = 'SD' THEN 'Special' 
+                            WHEN CAST(jr.WorkType_ID AS NVARCHAR(50)) IN ('BD', 'SD') THEN 'Special' 
                             ELSE 'Normal' 
-                        END AS Bidding_Type
-
+                        END AS Bidding_Type,
+                        ISNULL(jr.JR_Title, '-') AS materials
                     FROM [ebidding].[dbo].[Bidding] AS b
-                    
-                    -- Join Status (ภายใน DB เดียวกัน ปกติไม่มีปัญหา)
-                    LEFT JOIN [ebidding].[dbo].[Bidding_Status] AS s  
-                        ON b.Status_ID = s.Status_ID
-                        
-                    -- Join ข้าม Database แบบปลอดภัย
-                    -- 1. ใช้ CAST(...) แปลงเป็น NVARCHAR ทั้งคู่
-                    -- 2. ใช้ COLLATE DATABASE_DEFAULT แก้ปัญหาภาษาตีกัน
-                    LEFT JOIN [jr].[dbo].[JR_Document] AS jr 
-                        ON CAST(b.Job_ID AS NVARCHAR(100)) = CAST(jr.JR_Number AS NVARCHAR(100)) COLLATE DATABASE_DEFAULT
-
+                    LEFT JOIN [ebidding].[dbo].[Bidding_Status] AS s ON b.Status_ID = s.Status_ID
+                    LEFT JOIN [jr].[dbo].[JR_Document] AS jr ON CAST(b.Job_ID AS NVARCHAR(100)) = CAST(jr.JR_Number AS NVARCHAR(100)) COLLATE DATABASE_DEFAULT
                     ORDER BY b.Bidding_ID DESC";
 
             $stmt = $conn->prepare($sql);
@@ -45,8 +30,6 @@ class AuctionController
             $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             header("Content-Type: application/json; charset=UTF-8");
-
-            // ส่ง JSON กลับไป
             echo json_encode($result);
 
         } catch (PDOException $e) {
@@ -55,7 +38,7 @@ class AuctionController
         }
     }
 
-    // --- 2. ฟังก์ชันดึงรายตัว (ใช้ Logic เดียวกัน) ---
+    // --- 2. ฟังก์ชันดึงรายตัว ---
     public function getAuctionById($id)
     {
         global $conn;
@@ -65,25 +48,14 @@ class AuctionController
                         b.Job_ID,
                         b.Status_ID,
                         s.Status_Name,
-                        
-                        -- ดึง WorkType มาเช็ค
                         ISNULL(jr.WorkType_ID, '-') AS WorkType_ID,
-                        
-                        -- ✅ ใส่ Logic เดียวกับหน้า Home เป๊ะๆ
                         CASE 
-                            WHEN CAST(jr.WorkType_ID AS NVARCHAR(50)) = 'BD' OR CAST(jr.WorkType_ID AS NVARCHAR(50)) = 'SD' THEN 'Special' 
+                            WHEN CAST(jr.WorkType_ID AS NVARCHAR(50)) IN ('BD', 'SD') THEN 'Special' 
                             ELSE 'Normal' 
                         END AS Bidding_Type
-
-                    FROM [ebidding].[dbo].[Bidding] AS b
-                    
-                    LEFT JOIN [ebidding].[dbo].[Bidding_Status] AS s 
-                        ON b.Status_ID = s.Status_ID
-                    
-                    -- ✅ Join ข้าม Database (Copy จาก getAllAuctions มาเลย)
-                    LEFT JOIN [jr].[dbo].[JR_Document] AS jr 
-                         ON CAST(b.Job_ID AS NVARCHAR(100)) = CAST(jr.JR_Number AS NVARCHAR(100)) COLLATE DATABASE_DEFAULT
-
+                    FROM [ebidding].[dbo].[Bidding] AS b                   
+                    LEFT JOIN [ebidding].[dbo].[Bidding_Status] AS s ON b.Status_ID = s.Status_ID
+                    LEFT JOIN [jr].[dbo].[JR_Document] AS jr ON CAST(b.Job_ID AS NVARCHAR(100)) = CAST(jr.JR_Number AS NVARCHAR(100)) COLLATE DATABASE_DEFAULT
                     WHERE b.Bidding_ID = :id";
 
             $stmt = $conn->prepare($sql);
@@ -92,12 +64,66 @@ class AuctionController
             $result = $stmt->fetch(PDO::FETCH_ASSOC);
 
             header("Content-Type: application/json; charset=UTF-8");
-
             if ($result) {
                 echo json_encode($result);
             } else {
                 http_response_code(404);
                 echo json_encode(array("message" => "Not found"));
+            }
+        } catch (PDOException $e) {
+            http_response_code(500);
+            echo json_encode(array("error" => $e->getMessage()));
+        }
+    }
+
+    // --- 3. ฟังก์ชันดึงงานที่จบแล้ว (แก้ไขใหม่ให้ใช้ PDO และ SQL Server) ---
+    public function getCompletedJobDetail($id) {
+        global $conn;
+
+        try {
+            
+            $sql = "SELECT 
+                        b.Bidding_ID, 
+                        b.Job_ID, 
+                        b.Final_Price,
+                        b.Reason,
+                        b.Winner_ID,
+                        b.Start_Date,
+                        b.End_Date,
+                        c.Name AS winnerName,
+                        c.Email AS winnerEmail,
+                        ISNULL(jr.JR_Title, '-') AS materials
+                    FROM [ebidding].[dbo].[Bidding] AS b
+                    LEFT JOIN [ebidding].[dbo].[Contractor] AS c ON b.Winner_ID = c.Contractor_ID
+                    LEFT JOIN [jr].[dbo].[JR_Document] AS jr ON CAST(b.Job_ID AS NVARCHAR(100)) = CAST(jr.JR_Number AS NVARCHAR(100)) COLLATE DATABASE_DEFAULT
+                    WHERE b.Bidding_ID = :id AND b.Status_ID = 4"; 
+            
+            $stmt = $conn->prepare($sql);
+            $stmt->bindParam(':id', $id, PDO::PARAM_INT);
+            $stmt->execute();
+            $result = $stmt->fetch(PDO::FETCH_ASSOC); 
+
+            header("Content-Type: application/json; charset=UTF-8");
+
+            if ($result) {
+                echo json_encode([
+                    "jobId" => $result['Bidding_ID'],
+                    "jobName" => $result['Job_ID'], 
+                    "materials" => $result['materials'],
+                    "finalPrice" => $result['Final_Price'],
+                    "reason" => $result['Reason'],
+                    "startDate" => $result['Start_Date'],
+                    "endDate" => $result['End_Date'],
+                    "currency" => "THB",
+                    "status" => "Completed",
+                    "winner" => [
+                        "name" => $result['winnerName'] ?? "ไม่ระบุ",
+                        "email" => $result['winnerEmail'] ?? "-"
+                    ],    
+                ]);
+            } else {
+                http_response_code(404);
+                echo json_encode(["message" => "Job not found or not completed"]);
             }
         } catch (PDOException $e) {
             http_response_code(500);
