@@ -46,8 +46,9 @@ const Auction = () => {
                         jrNumber: foundJob.Job_ID,     // ใช้ Job_ID
                         statusId: Number(foundJob.Status_ID),
                         workTypeId: foundJob.WorkType_ID,
-                        biddingType: foundJob.Bidding_Type || 'Normal',
-                        
+                        methodTypeId: Number(foundJob.Method_Type_ID),
+                        methodName: foundJob.Method_Name,
+
                         materials: materialsArray
                     };
 
@@ -85,7 +86,7 @@ const Auction = () => {
             <div className="animate-pulse text-slate-500 font-medium">กำลังโหลดข้อมูล...</div>
         </div>
     );
-    
+
     if (!jobData) return (
         <div className="flex flex-col justify-center items-center h-screen bg-slate-50 gap-4">
             <div className="text-red-500 font-bold text-xl">ไม่พบข้อมูลงานนี้ในระบบ</div>
@@ -106,7 +107,7 @@ const Auction = () => {
     return (
         <div className="flex justify-center min-h-screen bg-slate-900 p-6 font-sans relative">
             <div className="w-full max-w-5xl space-y-6">
-                
+
                 {/* ปุ่มย้อนกลับ */}
                 <button
                     onClick={() => navigate('/')}
@@ -129,7 +130,7 @@ const Auction = () => {
                 {/*  Forms Selection (เลือกฟอร์มตาม biddingType) */}
                 <div className="animate-fade-in-up">
                     {/* เช็คค่า biddingType ที่ได้จาก Database */}
-                    {jobData.biddingType === 'Special' ? (
+                    {jobData.methodTypeId === 2 ? (
                         <SpecialForm
                             data={jobData}
                             isReviewMode={isReviewMode}

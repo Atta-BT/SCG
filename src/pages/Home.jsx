@@ -44,6 +44,7 @@ const Home = () => {
                 });
 
                 const mappedData = data.map(item => {
+                    const mTypeID = Number(item.Method_Type_ID);
                     let materialsStr = '';
                     if (typeof item.materials === 'string') {
                         materialsStr = item.materials;
@@ -57,7 +58,8 @@ const Home = () => {
                         currentStatus: item.Status_Name || 'รอสืบราคา',
                         statusId: Number(item.Status_ID),
                         materials: materialsStr,
-                        biddingType: item.Bidding_Type || 'Normal'
+                        methodTypeId: mTypeID,
+                        biddingType: item.Method_Name || (mTypeID === 2 ? 'Special' : 'Normal')
                     };
                 });
                 setJobs(mappedData);
@@ -345,7 +347,6 @@ const Home = () => {
                                             <td className="py-6 px-6 text-center align-middle">
                                                 <div className="flex justify-center">
                                                     {job.statusId === 1 ? (
-                                                        // === กรณี Status 1: ปุ่มเริ่มสืบราคา (สีม่วง/น้ำเงิน) ===
                                                         <button
                                                             onClick={() => handleStartBidding(job.id)}
                                                             className={`flex items-center justify-center gap-2.5 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-xl transition-all hover:scale-105 hover:-translate-y-0.5 min-w-[140px] relative overflow-hidden group/btn
@@ -358,14 +359,13 @@ const Home = () => {
                                                             <span className="relative z-10">{job.biddingType === 'Special' ? 'สืบราคา (พิเศษ)' : 'เริ่มสืบราคา'}</span>
                                                             <div className="absolute inset-0 bg-white/20 translate-y-full group-hover/btn:translate-y-0 transition-transform duration-300"></div>
                                                         </button>
-                                                    ) : job.statusId === 3 ? (
+                                                    ) : job.statusId === 2 ? (
                                                         <button
                                                             onClick={() => handleStartApproval(job.id)}
-                                                            className="flex items-center justify-center gap-2.5 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-xl transition-all hover:scale-105 hover:-translate-y-0.5 min-w-[140px] relative overflow-hidden group/btn bg-gradient-to-r from-orange-600 to-orange-700 hover:from-orange-500 hover:to-orange-600 shadow-orange-900/50"
+                                                            className="flex items-center justify-center gap-2.5 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-xl transition-all hover:scale-105 hover:-translate-y-0.5 min-w-[140px] relative overflow-hidden group/btn bg-gradient-to-r from-yellow-600 to-yellow-700 hover:from-yellow-500 hover:to-yellow-600 shadow-yellow-900/50"
                                                         >
-                                                            {/* อย่าลืม import CheckCircle หรือ icon ที่ต้องการด้วยนะครับ */}
                                                             <MoreHorizontal size={16} strokeWidth={2.5} className="relative z-10" />
-                                                            <span className="relative z-10">รออนุมัติ</span>
+                                                            <span className="relative z-10">เปิดซอง</span>
                                                             <div className="absolute inset-0 bg-white/20 translate-y-full group-hover/btn:translate-y-0 transition-transform duration-300"></div>
                                                         </button>
                                                     ) : job.statusId === 4 ? (
