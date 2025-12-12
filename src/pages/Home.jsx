@@ -53,13 +53,18 @@ const Home = () => {
                     }
 
                     return {
-                        id: item.Bidding_ID || item.bidding_id,
-                        jrNumber: item.Job_ID || item.job_id,
-                        currentStatus: item.Status_Name || 'รอสืบราคา',
-                        statusId: Number(item.Status_ID),
-                        materials: materialsStr,
-                        methodTypeId: mTypeID,
-                        biddingType: item.Method_Name || (mTypeID === 2 ? 'Special' : 'Normal')
+                        // id: item.Bidding_ID || item.bidding_id,
+                        // jrNumber: item.Job_ID || item.job_id,
+                        // currentStatus: item.Status_Name || 'รอสืบราคา',
+                        // statusId: Number(item.Status_ID),
+                        // materials: materialsStr,
+                        // methodTypeId: mTypeID,
+                        // biddingType: item.Method_Name || (mTypeID === 2 ? 'Special' : 'Normal')
+                        id: item.JR_ID,                 
+                        jrNumber: item.JR_Number,      
+                        currentStatus: item.Current_Status,     
+                        statusId: item.WorkType_ID,             
+                        materials: item.Job_Description,
                     };
                 });
                 setJobs(mappedData);

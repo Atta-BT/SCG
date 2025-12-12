@@ -24,26 +24,36 @@ class AuctionController
             //         LEFT JOIN [ebidding].[dbo].[Bidding_Status] AS s ON b.Status_ID = s.Status_ID
             //         LEFT JOIN [jr].[dbo].[JR_Document] AS jr ON CAST(b.Job_ID AS NVARCHAR(100)) = CAST(jr.JR_Number AS NVARCHAR(100)) COLLATE DATABASE_DEFAULT
             //         ORDER BY b.Bidding_ID DESC";
-
             $sql = "SELECT 
-                        b.Bidding_ID,
-                        b.Job_ID,
-                        b.Status_ID,
-                        s.Status_Name,
-                        q.Method_Type_ID,
-                        qmt.Method_Name,
-                        ISNULL(jr.JR_Title, '-') AS materials
-                    FROM [ebidding].[dbo].[Bidding] AS b
-                    LEFT JOIN [ebidding].[dbo].[Quotation] AS q 
-                        ON b.Bidding_ID = q.Bidding_ID
-                    LEFT JOIN [ebidding].[dbo].[Quotation_Method_Type] AS qmt 
-                        ON q.Method_Type_ID = qmt.Method_Type_ID
-                    LEFT JOIN [ebidding].[dbo].[Bidding_Status] AS s 
-                        ON b.Status_ID = s.Status_ID
-                    LEFT JOIN [jr].[dbo].[JR_Document] AS jr 
-                        ON CAST(b.Job_ID AS NVARCHAR(100)) = CAST(jr.JR_Number AS NVARCHAR(100)) COLLATE DATABASE_DEFAULT
+                        JR_ID,
+                        JR_Number,
+                        Job_Description,
+                        Current_Status,
+                        JR_Title,
+                        WorkType_ID
+                    FROM [jr].[dbo].[JR_Document] 
+                    where Current_Status = 5
+                    ORDER BY JR_ID DESC";
+                    
+            // $sql = "SELECT 
+            //             b.Bidding_ID,
+            //             b.Job_ID,
+            //             b.Status_ID,
+            //             s.Status_Name,
+            //             q.Method_Type_ID,
+            //             qmt.Method_Name,
+            //             ISNULL(jr.JR_Title, '-') AS materials
+            //         FROM [ebidding].[dbo].[Bidding] AS b
+            //         LEFT JOIN [ebidding].[dbo].[Quotation] AS q 
+            //             ON b.Bidding_ID = q.Bidding_ID
+            //         LEFT JOIN [ebidding].[dbo].[Quotation_Method_Type] AS qmt 
+            //             ON q.Method_Type_ID = qmt.Method_Type_ID
+            //         LEFT JOIN [ebidding].[dbo].[Bidding_Status] AS s 
+            //             ON b.Status_ID = s.Status_ID
+            //         LEFT JOIN [jr].[dbo].[JR_Document] AS jr 
+            //             ON CAST(b.Job_ID AS NVARCHAR(100)) = CAST(jr.JR_Number AS NVARCHAR(100)) COLLATE DATABASE_DEFAULT
 
-                    ORDER BY b.Bidding_ID DESC";
+            //         ORDER BY b.Bidding_ID DESC";
 
             $stmt = $conn->prepare($sql);
             $stmt->execute();
@@ -77,24 +87,35 @@ class AuctionController
             //         LEFT JOIN [jr].[dbo].[JR_Document] AS jr ON CAST(b.Job_ID AS NVARCHAR(100)) = CAST(jr.JR_Number AS NVARCHAR(100)) COLLATE DATABASE_DEFAULT
             //         WHERE b.Bidding_ID = :id";
 
-            $sql = "SELECT 
-                            b.Bidding_ID,
-                            b.Job_ID,
-                            b.Status_ID,      
-                            q.Method_Type_ID,
-                            qmt.Method_Name,
-                            s.Status_Name,
-                            ISNULL(jr.JR_Title, '-') AS materials                                        
-                        FROM [ebidding].[dbo].[Bidding] AS b              
-                        LEFT JOIN [ebidding].[dbo].[Quotation] AS q 
-                            ON b.Bidding_ID = q.Bidding_ID
-                        LEFT JOIN [ebidding].[dbo].[Quotation_Method_Type] AS qmt 
-                            ON q.Method_Type_ID = qmt.Method_Type_ID
-                        LEFT JOIN [jr].[dbo].[JR_Document] AS jr 
-                            ON CAST(b.Job_ID AS NVARCHAR(100)) = CAST(jr.JR_Number AS NVARCHAR(100)) COLLATE DATABASE_DEFAULT
-                        LEFT JOIN [ebidding].[dbo].[Bidding_Status] AS s 
-                            ON b.Status_ID = s.Status_ID
-                        WHERE b.Bidding_ID = :id";
+            // $sql = "SELECT 
+            //                 b.Bidding_ID,
+            //                 b.Job_ID,
+            //                 b.Status_ID,      
+            //                 q.Method_Type_ID,
+            //                 qmt.Method_Name,
+            //                 s.Status_Name,
+            //                 ISNULL(jr.JR_Title, '-') AS materials                                        
+            //             FROM [ebidding].[dbo].[Bidding] AS b              
+            //             LEFT JOIN [ebidding].[dbo].[Quotation] AS q 
+            //                 ON b.Bidding_ID = q.Bidding_ID
+            //             LEFT JOIN [ebidding].[dbo].[Quotation_Method_Type] AS qmt 
+            //                 ON q.Method_Type_ID = qmt.Method_Type_ID
+            //             LEFT JOIN [jr].[dbo].[JR_Document] AS jr 
+            //                 ON CAST(b.Job_ID AS NVARCHAR(100)) = CAST(jr.JR_Number AS NVARCHAR(100)) COLLATE DATABASE_DEFAULT
+            //             LEFT JOIN [ebidding].[dbo].[Bidding_Status] AS s 
+            //                 ON b.Status_ID = s.Status_ID
+            //             WHERE b.Bidding_ID = :id";
+
+              $sql = "SELECT 
+                        JR_ID,
+                        JR_Number,
+                        Job_Description,
+                        Current_Status,
+                        JR_Title,
+                        WorkType_ID
+                    FROM [jr].[dbo].[JR_Document] 
+                    where Current_Status = 5
+                    ORDER BY JR_ID DESC";
 
             $stmt = $conn->prepare($sql);
             $stmt->bindParam(':id', $id, PDO::PARAM_INT);
