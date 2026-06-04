@@ -1,55 +1,26 @@
-import React, { useRef } from 'react'; // ✨ 1. ต้อง Import useRef
+import React, { useRef } from 'react';
+import { processFileInput, downloadFile } from '../../utils/fileHelpers';
 
 const ContentModal = ({ isOpen, onClose, type, data, files, setFiles, onPreviewFile }) => {
     
-    // ✨ 2. สร้าง Ref สำหรับ input file เพื่อให้กดปุ่มสวยๆ แล้วไปเรียก input ที่ซ่อนอยู่ได้
     const fileInputRef = useRef(null);
 
     if (!isOpen) return null;
 
-    // --- Logic เพิ่มไฟล์ (ทำงานจริง) ---
     const handleAddFile = (e) => {
         if (e.target.files && e.target.files.length > 0) {
-            // แปลง FileList เป็น Array และสร้าง Object ใหม่สำหรับแสดงผล
-            const newFiles = Array.from(e.target.files).map(file => ({
-                name: file.name,
-                size: (file.size / 1024 / 1024).toFixed(2) + ' MB', // แปลง byte เป็น MB
-                date: new Date().toLocaleDateString('th-TH'), // ใส่วันที่ปัจจุบัน
-                url: URL.createObjectURL(file), // สร้าง URL ชั่วคราวสำหรับ Preview
-                fileObject: file // เก็บไฟล์ต้นฉบับไว้ (เผื่อส่ง Backend)
-            }));
-            
-            // ✨ สั่งอัปเดต State ผ่าน setFiles ที่รับมา
+            const newFiles = processFileInput(e.target.files);
             if (setFiles) {
                 setFiles(prev => [...prev, ...newFiles]);
             }
-            
-            // Reset input เพื่อให้เลือกไฟล์เดิมซ้ำได้ (กรณีลบแล้วอยากเพิ่มใหม่)
             if (fileInputRef.current) fileInputRef.current.value = '';
         }
     };
 
-    // --- Logic ลบไฟล์ (ทำงานจริง) ---
     const handleRemoveFile = (indexToRemove) => {
         if (setFiles) {
             setFiles(prev => prev.filter((_, index) => index !== indexToRemove));
         }
-    };
-
-    // --- Logic ดาวน์โหลด ---
-    const handleDownload = (file) => {
-        const fileUrl = file.url || (file.fileObject ? URL.createObjectURL(file.fileObject) : null);
-        if (!fileUrl) {
-            alert("ไม่พบ URL ของไฟล์นี้");
-            return;
-        }
-        const link = document.createElement('a');
-        link.href = fileUrl;
-        link.download = file.name;
-        link.target = "_blank";
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
     };
 
     const renderContent = () => {
@@ -156,7 +127,7 @@ const ContentModal = ({ isOpen, onClose, type, data, files, setFiles, onPreviewF
                                                 <span className="hidden sm:inline">ดูตัวอย่าง</span>
                                             </button>
 
-                                            <button onClick={() => handleDownload(file)} className="p-2 text-gray-400 hover:text-blue-600 hover:bg-gray-100 rounded-lg transition-colors" title="ดาวน์โหลด">
+                                            <button onClick={() => downloadFile(file)} className="p-2 text-gray-400 hover:text-blue-600 hover:bg-gray-100 rounded-lg transition-colors" title="ดาวน์โหลด">
                                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                                             </button>
 

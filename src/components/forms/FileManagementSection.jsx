@@ -1,46 +1,19 @@
 import React, { useRef } from 'react';
+import { processFileInput, downloadFile } from '../../utils/fileHelpers';
 
 const FileManagementSection = ({ files, setFiles, title, onPreview }) => {
     const fileInputRef = useRef(null);
 
-    // 1. Logic เพิ่มไฟล์
     const handleAddFile = (e) => {
         if (e.target.files && e.target.files.length > 0) {
-            const newFiles = Array.from(e.target.files).map(file => ({
-                // สร้าง object จำลองเพื่อให้แสดงผลได้ทันที (ในงานจริงอาจต้องรอ response จาก server)
-                fileObject: file, // เก็บไฟล์ต้นฉบับไว้
-                name: file.name,
-                size: (file.size / 1024 / 1024).toFixed(2) + ' MB',
-                date: new Date().toLocaleDateString('th-TH'),
-                url: URL.createObjectURL(file) // สร้าง URL จำลองสำหรับ Preview/Download ไฟล์ที่เพิ่งอัป
-            }));
-            
+            const newFiles = processFileInput(e.target.files);
             setFiles(prev => [...prev, ...newFiles]);
             if (fileInputRef.current) fileInputRef.current.value = '';
         }
     };
 
-    // 2. Logic ลบไฟล์
     const handleRemoveFile = (indexToRemove) => {
         setFiles(prev => prev.filter((_, index) => index !== indexToRemove));
-    };
-
-    // 3. Logic ดาวน์โหลด
-    const handleDownload = (file) => {
-        const fileUrl = file.url || (file.fileObject ? URL.createObjectURL(file.fileObject) : null);
-        
-        if (!fileUrl) {
-            alert("ไม่สามารถดาวน์โหลดไฟล์ได้ (ไม่มี URL)");
-            return;
-        }
-
-        const link = document.createElement('a');
-        link.href = fileUrl;
-        link.download = file.name;
-        link.target = "_blank";
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
     };
 
     return (
@@ -112,7 +85,7 @@ const FileManagementSection = ({ files, setFiles, title, onPreview }) => {
 
                                     {/* 2. ปุ่ม Download (ไอคอนลูกศรลง) */}
                                     <button 
-                                        onClick={() => handleDownload(file)}
+                                        onClick={() => downloadFile(file)}
                                         className="p-2 text-gray-400 hover:text-blue-600 hover:bg-gray-100 rounded-lg transition-colors"
                                         title="ดาวน์โหลด"
                                     >

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
     CheckCircle, 
     Mail, 
@@ -16,10 +16,14 @@ import ReviewSummaryLayout from '../layouts/ReviewSummaryLayout.jsx';
 import ActionSubmitButton from '../common/ActionSubmitButton.jsx';
 import { appendFilesToFormData } from '../services/formHelpers';
 
+// Shared utilities
+import { useVendors } from '../../hooks/useVendors';
+import { API_ROUTES } from '../../utils/api';
+import { deduplicateById } from '../../utils/deduplicateById';
+
 const NormalForm = ({ data = {}, isReviewMode, setIsReviewMode, attachedFiles = [] }) => {
     // --- State ---
-    const [fetchedVendors, setFetchedVendors] = useState([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const { fetchedVendors, groupedVendors, isLoading } = useVendors();
     const [selectedVendors, setSelectedVendors] = useState([]);
     const [endDate, setEndDate] = useState(null);
     const [exclusionReasons, setExclusionReasons] = useState({});
@@ -29,59 +33,6 @@ const NormalForm = ({ data = {}, isReviewMode, setIsReviewMode, attachedFiles = 
     const [activeJobType, setActiveJobType] = useState('');
 
     const currentJobCategory = data?.category || 'งานทั่วไป';
-
-    // --- 1. Fetch Data ---
-    useEffect(() => {
-        const fetchVendorData = async () => {
-            setIsLoading(true);
-            try {
-                const apiUrl = `http://localhost/mro_sts/New%20folder/my-react-vite-tailwind-app/backend/src/routes/api.php?action=get_vendors`;
-                
-                const response = await fetch(apiUrl);
-                if (!response.ok) throw new Error('Connect failed');
-
-                const result = await response.json();
-
-                const mappedData = result.map(item => ({
-                    id: parseInt(item.Contractor_ID),
-                    name: item.Name,
-                    email: item.Email,
-                    isActive: true,
-                    jobTypeCode: item.JobType_Code || 'N/A',
-                    jobTypeName: item.JobType_Name || 'ไม่ระบุ',
-                    jobTypeId: parseInt(item.JobType_ID) || 999
-                }));
-
-                setFetchedVendors(mappedData);
-
-            } catch (error) {
-                console.error("Error fetching vendors:", error);
-                alert("ไม่สามารถดึงข้อมูลผู้รับเหมาได้: " + error.message);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-
-        fetchVendorData();
-    }, []);
-
-    // --- 2. Logic จัดกลุ่มข้อมูล ---
-    const groupedVendors = useMemo(() => {
-        const groups = {};
-        fetchedVendors.forEach(vendor => {
-            const code = vendor.jobTypeCode;
-            if (!groups[code]) {
-                groups[code] = {
-                    title: code,
-                    typeName: vendor.jobTypeName,
-                    sortId: vendor.jobTypeId,
-                    vendors: []
-                };
-            }
-            groups[code].vendors.push(vendor);
-        });
-        return Object.values(groups).sort((a, b) => a.sortId - b.sortId);
-    }, [fetchedVendors]);
 
     // --- 3. Auto Select เมื่อเลือก Job Type ---
     useEffect(() => {
@@ -153,14 +104,7 @@ const NormalForm = ({ data = {}, isReviewMode, setIsReviewMode, attachedFiles = 
 
     const handleFinalConfirm = async () => {
         const selectedDetails = fetchedVendors.filter(v => selectedVendors.includes(v.id));
-        const uniqueSelected = [];
-        const map = new Map();
-        for (const item of selectedDetails) {
-            if(!map.has(item.id)){
-                map.set(item.id, true);
-                uniqueSelected.push(item);
-            }
-        }
+        const uniqueSelected = deduplicateById(selectedDetails);
 
         setIsSending(true);
 
@@ -179,7 +123,7 @@ const NormalForm = ({ data = {}, isReviewMode, setIsReviewMode, attachedFiles = 
                 formData.append('exclusion_reasons', JSON.stringify(exclusionReasons));
                 appendFilesToFormData(formData, attachedFiles);
 
-                const response = await fetch('http://localhost/mro_sts/New%20folder/my-react-vite-tailwind-app/backend/services/send_email.php', {
+                const response = await fetch(API_ROUTES.sendEmail, {
                     method: 'POST',
                     body: formData,
                 });
@@ -202,16 +146,8 @@ const NormalForm = ({ data = {}, isReviewMode, setIsReviewMode, attachedFiles = 
 
     // --- View: Review Mode ---
     if (isReviewMode) {
-        // (ส่วน Review Mode เหมือนเดิม)
         const selectedDetailsAll = fetchedVendors.filter(v => selectedVendors.includes(v.id));
-        const uniqueReviewList = [];
-        const map = new Map();
-        selectedDetailsAll.forEach(item => {
-            if(!map.has(item.id)){
-                map.set(item.id, true);
-                uniqueReviewList.push(item);
-            }
-        });
+        const uniqueReviewList = deduplicateById(selectedDetailsAll);
 
         const dateDisplay = endDate 
             ? new Date(endDate).toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })
