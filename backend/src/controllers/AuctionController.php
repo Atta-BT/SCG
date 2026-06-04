@@ -62,8 +62,9 @@ class AuctionController
             header("Content-Type: application/json; charset=UTF-8");
             echo json_encode($result);
         } catch (PDOException $e) {
+            error_log("getAllAuctions error: " . $e->getMessage());
             http_response_code(500);
-            echo json_encode(array("error" => $e->getMessage()));
+            echo json_encode(array("error" => "An internal error occurred."));
         }
     }
 
@@ -130,8 +131,9 @@ class AuctionController
                 echo json_encode(array("message" => "Not found"));
             }
         } catch (PDOException $e) {
+            error_log("getAuctionById error: " . $e->getMessage());
             http_response_code(500);
-            echo json_encode(array("error" => $e->getMessage()));
+            echo json_encode(array("error" => "An internal error occurred."));
         }
     }
 
@@ -186,8 +188,9 @@ class AuctionController
                 echo json_encode(["message" => "Job not found or not completed"]);
             }
         } catch (PDOException $e) {
+            error_log("getCompletedJobDetail error: " . $e->getMessage());
             http_response_code(500);
-            echo json_encode(array("error" => $e->getMessage()));
+            echo json_encode(array("error" => "An internal error occurred."));
         }
     }
 }

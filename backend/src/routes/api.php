@@ -2,7 +2,8 @@
 // ไฟล์: src/routes/api.php
 
 // 1. HEADERS & CONFIG
-header("Access-Control-Allow-Origin: *");
+$allowed_origin = getenv('CORS_ALLOWED_ORIGIN') ?: 'http://localhost:3000';
+header("Access-Control-Allow-Origin: $allowed_origin");
 header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With");
 header("Content-Type: application/json; charset=UTF-8");
@@ -13,8 +14,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
     exit();
 }
 
-// Dev Config
-ini_set('display_errors', 1);
+// Disable error display in production (log instead)
+ini_set('display_errors', 0);
+ini_set('log_errors', 1);
 error_reporting(E_ALL);
 
 try {

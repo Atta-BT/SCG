@@ -2,7 +2,8 @@
 // get_users.php
 
 // 1. อนุญาตให้ Frontend (เช่น React ที่รันคนละ Port) เข้าถึงได้ (CORS)
-header("Access-Control-Allow-Origin: *");
+$allowed_origin = getenv('CORS_ALLOWED_ORIGIN') ?: 'http://localhost:3000';
+header("Access-Control-Allow-Origin: $allowed_origin");
 header("Content-Type: application/json; charset=UTF-8");
 
 // 2. เรียกไฟล์เชื่อมต่อฐานข้อมูล
@@ -31,7 +32,8 @@ try {
 
 } catch(PDOException $e) {
     // กรณี Query ผิดพลาด
+    error_log("Database query error: " . $e->getMessage());
     http_response_code(500);
-    echo json_encode(array("error" => $e->getMessage()));
+    echo json_encode(array("error" => "An internal error occurred."));
 }
 ?>

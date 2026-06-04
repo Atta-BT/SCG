@@ -1,6 +1,7 @@
 <?php
-// 1. ตั้งค่า Headers (CORS) ให้ React เข้าถึงได้
-header("Access-Control-Allow-Origin: *");
+// 1. ตั้งค่า Headers (CORS)
+$allowed_origin = getenv('CORS_ALLOWED_ORIGIN') ?: 'http://localhost:3000';
+header("Access-Control-Allow-Origin: $allowed_origin");
 header("Access-Control-Allow-Methods: POST, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type");
 
@@ -36,8 +37,8 @@ $vendorEmail = $_POST['vendor_email'] ?? '';
 $reason = $_POST['reason'] ?? '-';
 $subject = "ขอเชิญเสนอราคา (E-Bidding)";
 
-if (empty($vendorEmail)) {
-    echo json_encode(["status" => "error", "message" => "ไม่พบอีเมลปลายทาง"]);
+if (empty($vendorEmail) || !filter_var($vendorEmail, FILTER_VALIDATE_EMAIL)) {
+    echo json_encode(["status" => "error", "message" => "อีเมลปลายทางไม่ถูกต้อง"]);
     exit;
 }
 
@@ -49,27 +50,46 @@ try {
     $mail->Host       = 'smtp.gmail.com';
     $mail->SMTPAuth   = true;
 
-    // -------------------------------------------------------
-    // ⚠️ อย่าลืมใส่อีเมลและรหัสผ่านแอปของคุณที่นี่
-    $mail->Username   = 'autta9k@gmail.com';
-    $mail->Password   = 'mipb hzad ltzo gotj';
-    // -------------------------------------------------------
+    $mail->Username   = getenv('SMTP_USERNAME') ?: '';
+    $mail->Password   = getenv('SMTP_PASSWORD') ?: '';
+
+    if (empty($mail->Username) || empty($mail->Password)) {
+        http_response_code(500);
+        echo json_encode(["status" => "error", "message" => "SMTP credentials not configured."]);
+        exit;
+    }
 
     $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
     $mail->Port       = 587;
     $mail->CharSet    = 'UTF-8';
 
     // 5. ผู้ส่ง/ผู้รับ
-    $mail->setFrom('autta9k@gmail.com', 'E-Bidding System');
+    $mail->setFrom($mail->Username, 'E-Bidding System');
     $mail->addAddress($vendorEmail, $vendorName);
 
-    // 6. ไฟล์แนบ
+    // 6. ไฟล์แนบ (with size and type validation)
+    $maxFileSize = 10 * 1024 * 1024; // 10 MB per file
+    $allowedMimeTypes = [
+        'application/pdf', 'image/jpeg', 'image/png', 'image/gif',
+        'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ];
+
     if (isset($_FILES['files'])) {
         $count = count($_FILES['files']['name']);
         for ($i = 0; $i < $count; $i++) {
             $tmpFilePath = $_FILES['files']['tmp_name'][$i];
             if ($tmpFilePath != "" && is_uploaded_file($tmpFilePath)) {
-                $fileName = $_FILES['files']['name'][$i];
+                if ($_FILES['files']['size'][$i] > $maxFileSize) {
+                    continue;
+                }
+                $finfo = finfo_open(FILEINFO_MIME_TYPE);
+                $mimeType = finfo_file($finfo, $tmpFilePath);
+                finfo_close($finfo);
+                if (!in_array($mimeType, $allowedMimeTypes, true)) {
+                    continue;
+                }
+                $fileName = basename($_FILES['files']['name'][$i]);
                 $mail->addAttachment($tmpFilePath, $fileName);
             }
         }
@@ -85,8 +105,21 @@ try {
                 $url = $fileData['url'];
                 $fileName = $fileData['name'] ?? 'attachment.pdf';
 
-                // ดึงเนื้อไฟล์จาก URL (Download ชั่วคราวใน Memory)
-                // หมายเหตุ: Server ต้องออกเน็ตได้ และเปิด allow_url_fopen ใน php.ini
+                // SSRF protection: only allow http/https and block internal IPs
+                $parsed = parse_url($url);
+                $scheme = $parsed['scheme'] ?? '';
+                if (!in_array($scheme, ['http', 'https'], true)) {
+                    continue;
+                }
+                $host = $parsed['host'] ?? '';
+                $ip = gethostbyname($host);
+                if (
+                    $ip === $host ||
+                    filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false
+                ) {
+                    continue;
+                }
+
                 $fileContent = @file_get_contents($url);
 
                 if ($fileContent !== false) {
