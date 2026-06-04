@@ -31,8 +31,9 @@ class VendorController
             echo json_encode($result);
 
         } catch (PDOException $e) {
+            error_log("getActiveVendorsByCategory error: " . $e->getMessage());
             http_response_code(500);
-            echo json_encode(array("error" => "Database error: " . $e->getMessage()));
+            echo json_encode(array("error" => "An internal error occurred."));
         }
     }
 }

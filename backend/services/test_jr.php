@@ -1,22 +1,30 @@
 <?php
 // ไฟล์: test_jr.php
-require_once 'db.php'; // เรียกไฟล์เชื่อมต่อ DB ของคุณ
+// WARNING: This file is for local development/debugging only.
+// It MUST NOT be accessible in production environments.
+
+// Block access unless explicitly enabled via environment variable
+if (getenv('ENABLE_DEBUG_ENDPOINTS') !== 'true') {
+    http_response_code(403);
+    echo json_encode(["error" => "Forbidden"]);
+    exit;
+}
+
+require_once 'db.php';
 
 try {
-    // ลอง Query ง่ายๆ ไปที่ Database jr โดยตรง
     $sql = "SELECT TOP 1 * FROM [jr].[dbo].[JR_Document]";
     
     $stmt = $conn->prepare($sql);
     $stmt->execute();
     $result = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    echo "<h1>✅ เชื่อมต่อ Database 'jr' สำเร็จ!</h1>";
-    echo "<pre>";
-    print_r($result);
-    echo "</pre>";
+    header("Content-Type: application/json; charset=UTF-8");
+    echo json_encode(["status" => "ok", "sample" => $result]);
 
 } catch (PDOException $e) {
-    echo "<h1>❌ เกิดข้อผิดพลาด</h1>";
-    echo "<strong>Error Message:</strong> " . $e->getMessage();
+    error_log("test_jr.php error: " . $e->getMessage());
+    http_response_code(500);
+    echo json_encode(["error" => "Database test failed."]);
 }
 ?>
