@@ -144,6 +144,10 @@ const SpecialForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => 
                 body: formData,
             });
 
+            if (!response.ok) {
+                throw new Error(`เซิร์ฟเวอร์ตอบกลับผิดพลาด (HTTP ${response.status})`);
+            }
+
             const result = await response.json();
 
             if (result.status === 'success') {

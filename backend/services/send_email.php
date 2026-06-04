@@ -87,13 +87,14 @@ try {
 
                 // ดึงเนื้อไฟล์จาก URL (Download ชั่วคราวใน Memory)
                 // หมายเหตุ: Server ต้องออกเน็ตได้ และเปิด allow_url_fopen ใน php.ini
-                $fileContent = @file_get_contents($url);
+                $fileContent = file_get_contents($url);
 
                 if ($fileContent !== false) {
                     // แนบไฟล์จาก Memory โดยตรง ไม่ต้อง save ลงเครื่อง
                     $mail->addStringAttachment($fileContent, $fileName);
                 } else {
-                    // กรณีโหลดไม่ได้ ให้แนบ Link ไปในเนื้อหาเมลแทน (กันพลาด)
+                    // กรณีโหลดไม่ได้ ให้ log ข้อผิดพลาดและแนบ Link ไปในเนื้อหาเมลแทน
+                    error_log("Failed to download attachment from URL: $url");
                     $mail->Body .= "<br>Cannot attach file: <a href='$url'>$fileName</a>";
                 }
             }

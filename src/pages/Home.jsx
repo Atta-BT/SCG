@@ -10,6 +10,7 @@ import {
     Clock,
     CheckCircle,
     RotateCcw,
+    AlertCircle,
     ChevronLeft,
     ChevronRight,
     Database,
@@ -22,6 +23,7 @@ const Home = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [jobs, setJobs] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [fetchError, setFetchError] = useState(null);
 
     // --- Pagination Config ---
     const [currentPage, setCurrentPage] = useState(1);
@@ -33,7 +35,13 @@ const Home = () => {
     const fetchData = async () => {
         try {
             setIsLoading(true);
+            setFetchError(null);
             const response = await fetch('http://localhost/mro_sts/New%20folder/my-react-vite-tailwind-app/backend/src/routes/api.php');
+
+            if (!response.ok) {
+                throw new Error(`เซิร์ฟเวอร์ตอบกลับผิดพลาด (HTTP ${response.status})`);
+            }
+
             const data = await response.json();
 
             if (Array.isArray(data)) {
@@ -73,6 +81,8 @@ const Home = () => {
             }
         } catch (error) {
             console.error("Error fetching data:", error);
+            setFetchError(error.message || 'เกิดข้อผิดพลาดในการดึงข้อมูล');
+            setJobs([]);
         } finally {
             setIsLoading(false);
         }
@@ -307,6 +317,24 @@ const Home = () => {
                                                     <div className="absolute inset-0 w-16 h-16 border-4 border-transparent border-t-purple-500 rounded-full animate-spin animation-delay-150"></div>
                                                 </div>
                                                 <span className="text-sm font-semibold">กำลังโหลดข้อมูล...</span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ) : fetchError ? (
+                                    <tr>
+                                        <td colSpan="5" className="text-center py-16">
+                                            <div className="flex flex-col items-center gap-4">
+                                                <div className="p-4 bg-red-500/10 rounded-2xl">
+                                                    <AlertCircle size={48} className="text-red-400" />
+                                                </div>
+                                                <p className="text-red-400 font-semibold">เกิดข้อผิดพลาดในการดึงข้อมูล</p>
+                                                <p className="text-slate-500 text-sm">{fetchError}</p>
+                                                <button
+                                                    onClick={fetchData}
+                                                    className="mt-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg transition-colors flex items-center gap-2"
+                                                >
+                                                    <RotateCcw size={14} /> ลองใหม่
+                                                </button>
                                             </div>
                                         </td>
                                     </tr>

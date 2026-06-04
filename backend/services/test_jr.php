@@ -16,7 +16,8 @@ try {
     echo "</pre>";
 
 } catch (PDOException $e) {
-    echo "<h1>❌ เกิดข้อผิดพลาด</h1>";
-    echo "<strong>Error Message:</strong> " . $e->getMessage();
+    error_log("test_jr.php database error: " . $e->getMessage());
+    echo "<h1>เกิดข้อผิดพลาดในการเชื่อมต่อฐานข้อมูล</h1>";
+    echo "<p>กรุณาตรวจสอบการตั้งค่าการเชื่อมต่อและลองอีกครั้ง</p>";
 }
 ?>
