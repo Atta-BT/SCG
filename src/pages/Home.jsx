@@ -16,6 +16,7 @@ import {
     Sparkles,
     TrendingUp
 } from 'lucide-react';
+import { API_ROUTES } from '../utils/api';
 
 const Home = () => {
     const navigate = useNavigate();
@@ -33,7 +34,7 @@ const Home = () => {
     const fetchData = async () => {
         try {
             setIsLoading(true);
-            const response = await fetch('http://localhost/mro_sts/New%20folder/my-react-vite-tailwind-app/backend/src/routes/api.php');
+            const response = await fetch(API_ROUTES.api);
             const data = await response.json();
 
             if (Array.isArray(data)) {

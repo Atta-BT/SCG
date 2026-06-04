@@ -5,6 +5,7 @@ import ContentModal from '../components/modals/ContentModal';
 import PdfPreviewModal from '../components/modals/PdfPreviewModal';
 import SpecialForm from '../components/forms/SpecialForm';
 import NormalForm from '../components/forms/NormalForm';
+import { buildApiUrl } from '../utils/api';
 
 const Auction = () => {
     const { id } = useParams();
@@ -28,7 +29,7 @@ const Auction = () => {
             try {
                 setLoading(true);
                 // ⚠️ ตรวจสอบ URL ให้ตรงกับ Server ของคุณ (ถ้าใช้ Controller อาจต้องมี ?action=get_by_id)
-                const response = await fetch(`http://localhost/mro_sts/New%20folder/my-react-vite-tailwind-app/backend/src/routes/api.php?id=${id}`);
+                const response = await fetch(buildApiUrl({ id }));
                 const foundJob = await response.json();
 
                 // เช็คว่ามีข้อมูลและไม่มี Error

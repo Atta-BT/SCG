@@ -1,4 +1,5 @@
 import React from 'react';
+import { getFilePreviewUrl } from '../../utils/fileHelpers';
 
 const ReviewSummaryLayout = ({ 
   title, 
@@ -16,9 +17,8 @@ const ReviewSummaryLayout = ({
   const btnColorClass = themeColor === 'green' ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-600 hover:bg-blue-700';
   const iconBgClass = themeColor === 'green' ? 'bg-green-100 text-green-600' : 'bg-blue-100 text-blue-600';
 
-  // Helper: ฟังก์ชันเปิดดูไฟล์
   const handlePreview = (file) => {
-      const fileUrl = file.url || (file.fileObject ? URL.createObjectURL(file.fileObject) : null);
+      const fileUrl = getFilePreviewUrl(file);
       if (fileUrl) {
           window.open(fileUrl, '_blank');
       } else {

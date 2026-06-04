@@ -1,14 +1,10 @@
 import React from 'react';
 import { File, FileText, Sparkles, CheckCircle, Hash, DollarSign,Package, Users, AlertCircle} from 'lucide-react';
+import { formatCurrency } from '../../utils/formatters';
 
 const JobDetailsCard = ({ data, onOpenModal }) => {
 
-    // ฟังก์ชันจัดรูปแบบเงิน
-    const formatCurrency = (amount) => {
-        return new Intl.NumberFormat('th-TH', {
-            style: 'currency', currency: 'THB', minimumFractionDigits: 2
-        }).format(amount).replace('฿', '') + ' บาท';
-    };
+
 
         return (
         <div className="bg-gradient-to-br from-slate-800 to-slate-850 border border-slate-700/50 rounded-3xl p-8 shadow-2xl shadow-black/40 relative overflow-hidden">

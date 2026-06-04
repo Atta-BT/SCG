@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { standardReasons} from '../../data/reasonWork';
 import { appendFilesToFormData } from '../services/formHelpers'; 
@@ -8,12 +8,15 @@ import ActionSubmitButton from '../common/ActionSubmitButton';
 import FormCard from '../common/FormCard';
 import EditableSelect from '../inputs/EditableSelect';
 
+// Shared utilities
+import { useVendors } from '../../hooks/useVendors';
+import { API_ROUTES } from '../../utils/api';
+
 const SpecialForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => {
     const navigate = useNavigate();
     
     // --- State ---
-    const [fetchedVendors, setFetchedVendors] = useState([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const { fetchedVendors, groupedVendors, isLoading } = useVendors();
     
     // State สำหรับการเลือก
     const [activeJobType, setActiveJobType] = useState(''); 
@@ -24,61 +27,6 @@ const SpecialForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => 
     const [isNewVendor, setIsNewVendor] = useState(false);
     const [newVendorName, setNewVendorName] = useState('');
     const [isSending, setIsSending] = useState(false);
-
-    // --- 1. Fetch Data (เหมือน NormalForm) ---
-    useEffect(() => {
-        const fetchVendorData = async () => {
-            setIsLoading(true);
-            try {
-                // เรียก API ดึงข้อมูลทั้งหมด
-                const apiUrl = `http://localhost/mro_sts/New%20folder/my-react-vite-tailwind-app/backend/src/routes/api.php?action=get_vendors`;
-                
-                const response = await fetch(apiUrl);
-                if (!response.ok) throw new Error('Connect failed');
-
-                const result = await response.json();
-
-                // Map ข้อมูล
-                const mappedData = result.map(item => ({
-                    id: parseInt(item.Contractor_ID),
-                    name: item.Name,
-                    email: item.Email,
-                    isActive: true,
-                    jobTypeCode: item.JobType_Code || 'N/A', 
-                    jobTypeName: item.JobType_Name || 'ไม่ระบุ',
-                    jobTypeId: parseInt(item.JobType_ID) || 999
-                }));
-
-                setFetchedVendors(mappedData);
-
-            } catch (error) {
-                console.error("Error fetching vendors:", error);
-                alert("ไม่สามารถดึงข้อมูลผู้รับเหมาได้: " + error.message);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-
-        fetchVendorData();
-    }, []);
-
-    // --- 2. Logic จัดกลุ่มข้อมูล (เหมือน NormalForm) ---
-    const groupedVendors = useMemo(() => {
-        const groups = {};
-        fetchedVendors.forEach(vendor => {
-            const code = vendor.jobTypeCode;
-            if (!groups[code]) {
-                groups[code] = {
-                    title: code,
-                    typeName: vendor.jobTypeName,
-                    sortId: vendor.jobTypeId,
-                    vendors: []
-                };
-            }
-            groups[code].vendors.push(vendor);
-        });
-        return Object.values(groups).sort((a, b) => a.sortId - b.sortId);
-    }, [fetchedVendors]);
 
     const fixedVendorId = data.fixedVendorId;
     const isVendorFixed = !!fixedVendorId;
@@ -139,7 +87,7 @@ const SpecialForm = ({ data, isReviewMode, setIsReviewMode, attachedFiles }) => 
 
             appendFilesToFormData(formData, attachedFiles);
 
-            const response = await fetch('http://localhost/mro_sts/New%20folder/my-react-vite-tailwind-app/backend/services/send_email.php', {
+            const response = await fetch(API_ROUTES.sendEmail, {
                 method: 'POST',
                 body: formData,
             });

@@ -9,6 +9,7 @@ import {
   Mail,
   FileSignature
 } from 'lucide-react';
+import { buildApiUrl } from '../utils/api';
 
 export default function CompletedPage() {
   const { id } = useParams();
@@ -23,7 +24,7 @@ export default function CompletedPage() {
       try {
         setLoading(true);
         // URL ของคุณ (ตรวจสอบ Path ให้ถูกต้อง)
-        const response = await fetch(`http://localhost/mro_sts/New%20folder/my-react-vite-tailwind-app/backend/src/routes/api.php?completed=true&id=${id}`);
+        const response = await fetch(buildApiUrl({ completed: 'true', id }));
 
         if (!response.ok) {
           throw new Error('ไม่พบข้อมูลงานประมูล หรือ เกิดข้อผิดพลาดที่ระบบ');
