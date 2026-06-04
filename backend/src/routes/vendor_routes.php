@@ -10,6 +10,10 @@ if ($action === 'get_vendors') {
     $category = $_GET['category'] ?? '';
     $vendorController->getActiveVendorsByCategory($category);
 } else {
-    // เผื่ออนาคตมี action อื่นๆ ของ vendor
+    http_response_code(400);
+    echo json_encode([
+        "error" => true,
+        "message" => "Unknown vendor action: " . htmlspecialchars($action)
+    ]);
 }
 ?>

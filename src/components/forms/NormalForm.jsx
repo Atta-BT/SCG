@@ -183,6 +183,11 @@ const NormalForm = ({ data = {}, isReviewMode, setIsReviewMode, attachedFiles = 
                     method: 'POST',
                     body: formData,
                 });
+
+                if (!response.ok) {
+                    throw new Error(`เซิร์ฟเวอร์ตอบกลับผิดพลาดสำหรับ ${vendor.name} (HTTP ${response.status})`);
+                }
+
                 const result = await response.json();
                 if (result.status !== 'success') {
                     throw new Error(`ส่งหา ${vendor.name} ไม่สำเร็จ: ${result.message}`);

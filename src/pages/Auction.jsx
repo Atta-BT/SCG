@@ -13,6 +13,7 @@ const Auction = () => {
     // 1. สร้าง State สำหรับเก็บข้อมูลงาน
     const [jobData, setJobData] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [fetchError, setFetchError] = useState(null);
 
     // State สำหรับไฟล์และ Modal
     const [attachedFiles, setAttachedFiles] = useState([]);
@@ -27,8 +28,14 @@ const Auction = () => {
         const fetchJobDetail = async () => {
             try {
                 setLoading(true);
+                setFetchError(null);
                 // ⚠️ ตรวจสอบ URL ให้ตรงกับ Server ของคุณ (ถ้าใช้ Controller อาจต้องมี ?action=get_by_id)
                 const response = await fetch(`http://localhost/mro_sts/New%20folder/my-react-vite-tailwind-app/backend/src/routes/api.php?id=${id}`);
+
+                if (!response.ok) {
+                    throw new Error(`ไม่สามารถดึงข้อมูลงานได้ (HTTP ${response.status})`);
+                }
+
                 const foundJob = await response.json();
 
                 // เช็คว่ามีข้อมูลและไม่มี Error
@@ -66,6 +73,7 @@ const Auction = () => {
 
             } catch (error) {
                 console.error("Error fetching job details:", error);
+                setFetchError(error.message || 'เกิดข้อผิดพลาดในการดึงข้อมูลงาน');
                 setJobData(null);
             } finally {
                 setLoading(false);
@@ -89,7 +97,12 @@ const Auction = () => {
 
     if (!jobData) return (
         <div className="flex flex-col justify-center items-center h-screen bg-slate-50 gap-4">
-            <div className="text-red-500 font-bold text-xl">ไม่พบข้อมูลงานนี้ในระบบ</div>
+            <div className="text-red-500 font-bold text-xl">
+                {fetchError || 'ไม่พบข้อมูลงานนี้ในระบบ'}
+            </div>
+            {fetchError && (
+                <p className="text-slate-500 text-sm">กรุณาลองใหม่อีกครั้ง หรือติดต่อผู้ดูแลระบบ</p>
+            )}
             <button onClick={() => navigate('/')} className="text-blue-600 hover:underline">กลับหน้าหลัก</button>
         </div>
     );
